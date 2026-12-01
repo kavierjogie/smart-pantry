@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { Send, Bot, User, Sparkles, RefreshCw } from 'lucide-react'
+import { useChat } from '@ai-sdk/react'
+import { APICallError, type UIMessage } from 'ai'
+import { Send, Bot, User, Sparkles, RefreshCw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { getCurrentUser } from '@/lib/current-user'
@@ -11,7 +13,7 @@ import { isExpiringSoon, isExpired, daysUntilExpiry } from '@/lib/utils'
 import { isDemoMode } from '@/lib/demo'
 import { SAMPLE_RECIPES } from '@/lib/data'
 import { matchRecipesToPantry } from '@/lib/recipes'
-import type { ChatMessage, PantryItem } from '@/types'
+import type { PantryItem } from '@/types'
 import { cn } from '@/lib/utils'
 import { ChatMarkdown } from '@/components/assistant/ChatMarkdown'
 
@@ -69,14 +71,49 @@ function buildOfflineReply(question: string, items: PantryItem[]): string {
   return [lead, ...sections, '_The live AI service is unavailable right now, so this suggestion was generated from your pantry offline._'].join('\n\n')
 }
 
+function messageText(message: UIMessage): string {
+  return message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('')
+}
+
+const CHAT_ERROR = 'Sorry, I ran into an error. Please try again.'
+
+// Never show raw upstream details: the route already sends friendly text.
+function chatErrorText(error: Error): string {
+  if (APICallError.isInstance(error)) {
+    // Non-2xx from /api/chat (401/400/503…): its body is { error: '...' }.
+    try {
+      return JSON.parse(error.responseBody ?? '').error || CHAT_ERROR
+    } catch {
+      return CHAT_ERROR
+    }
+  }
+  if (error instanceof TypeError) return CHAT_ERROR // network failure
+  return error.message || CHAT_ERROR // error sent mid-stream by the route's onError
+}
+
 export default function AssistantPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
-  const [loading, setLoading] = useState(false)
   const [pantryItems, setPantryItems] = useState<PantryItem[]>([])
   const [profile, setProfile] = useState<{ dietary_preferences?: string[]; allergies?: string[] } | null>(null)
   const [dataLoaded, setDataLoaded] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  const { messages, setMessages, sendMessage: sendChatMessage, status, stop } = useChat({
+    // Show failures in the chat as before; demo mode falls back to an offline, pantry-aware reply.
+    onError: (error) => {
+      setMessages((prev) => {
+        const question = prev.findLast((m) => m.role === 'user')
+        const text = isDemoMode()
+          ? buildOfflineReply(question ? messageText(question) : '', pantryItems)
+          : chatErrorText(error)
+        return [...prev, { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text }] }]
+      })
+    },
+  })
+  const loading = status === 'submitted' || status === 'streaming'
+  const lastMessage = messages.at(-1)
+  // Show the typing dots until the first words of the reply arrive.
+  const waiting = loading && !(lastMessage?.role === 'assistant' && messageText(lastMessage))
 
   const loadContext = useCallback(async () => {
     const user = await getCurrentUser()
@@ -96,60 +133,14 @@ export default function AssistantPage() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  async function sendMessage(text: string) {
+  function sendMessage(text: string) {
     if (!text.trim() || loading) return
-
-    const userMsg: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: text.trim(),
-      timestamp: new Date(),
-    }
-
-    setMessages((prev) => [...prev, userMsg])
     setInput('')
-    setLoading(true)
-
-    try {
-      const history = [...messages, userMsg].map((m) => ({
-        role: m.role,
-        content: m.content,
-      }))
-
-      const pantryContext = buildPantryContext(pantryItems, profile)
-
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: history, pantryContext }),
-      })
-
-      const data = await res.json()
-      if (!data.content && isDemoMode()) throw new Error(data.error)
-
-      const assistantMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        content: data.content || data.error || 'Something went wrong.',
-        timestamp: new Date(),
-      }
-
-      setMessages((prev) => [...prev, assistantMsg])
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          role: 'assistant',
-          content: isDemoMode()
-            ? buildOfflineReply(userMsg.content, pantryItems)
-            : 'Sorry, I ran into an error. Please try again.',
-          timestamp: new Date(),
-        },
-      ])
-    } finally {
-      setLoading(false)
-    }
+    // useChat posts { id, messages, trigger, ... } to /api/chat; `body` is merged into that request body.
+    sendChatMessage(
+      { text: text.trim() },
+      { body: { pantryContext: buildPantryContext(pantryItems, profile) } },
+    )
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -215,7 +206,7 @@ export default function AssistantPage() {
           </div>
         )}
 
-        {messages.map((msg) => (
+        {messages.filter((msg) => msg.role === 'user' || messageText(msg)).map((msg) => (
           <div
             key={msg.id}
             className={cn(
@@ -235,12 +226,12 @@ export default function AssistantPage() {
                 ? 'bg-emerald-600 text-white rounded-tr-sm whitespace-pre-wrap'
                 : 'bg-white border text-slate-800 rounded-tl-sm shadow-sm'
             )}>
-              {msg.role === 'assistant' ? <ChatMarkdown content={msg.content} /> : msg.content}
+              {msg.role === 'assistant' ? <ChatMarkdown content={messageText(msg)} /> : messageText(msg)}
             </div>
           </div>
         ))}
 
-        {loading && (
+        {waiting && (
           <div className="flex gap-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
               <Bot className="h-4 w-4" />
@@ -273,15 +264,27 @@ export default function AssistantPage() {
             className="min-h-[44px] max-h-32 resize-none"
             rows={1}
           />
-          <Button
-            onClick={() => sendMessage(input)}
-            disabled={!input.trim() || loading}
-            size="icon"
-            className="h-11 w-11 shrink-0"
-            aria-label="Send message"
-          >
-            <Send className="h-4 w-4" />
-          </Button>
+          {loading ? (
+            <Button
+              onClick={() => stop()}
+              variant="outline"
+              size="icon"
+              className="h-11 w-11 shrink-0"
+              aria-label="Stop generating"
+            >
+              <Square className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              onClick={() => sendMessage(input)}
+              disabled={!input.trim()}
+              size="icon"
+              className="h-11 w-11 shrink-0"
+              aria-label="Send message"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          )}
         </div>
         <p className="text-xs text-slate-400 mt-2">
           Powered by Groq — your pantry context is included automatically · Press Enter to send

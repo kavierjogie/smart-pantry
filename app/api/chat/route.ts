@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { APICallError, RetryError, createUIMessageStreamResponse, streamText, toUIMessageStream } from 'ai'
+import { groq } from '@ai-sdk/groq'
 import { createClient } from '@/lib/supabase/server'
 import { DEMO_COOKIE } from '@/lib/demo'
 
@@ -20,30 +22,37 @@ function isChatInputMessage(value: unknown): value is ChatInputMessage {
   )
 }
 
-function getMessageContent(value: unknown): string | null {
+// useChat sends UI messages ({ role, parts: [{ type: 'text', text }, ...] }).
+// Keep only their text so isChatInputMessage can validate them as before.
+function toChatInputMessage(value: unknown): unknown {
   if (!value || typeof value !== 'object') return null
-  const message = value as { choices?: unknown }
-  if (!Array.isArray(message.choices) || message.choices.length === 0) return null
-
-  const choice = message.choices[0]
-  if (!choice || typeof choice !== 'object') return null
-  const responseMessage = (choice as { message?: unknown }).message
-  if (!responseMessage || typeof responseMessage !== 'object') return null
-
-  const content = (responseMessage as { content?: unknown }).content
-  if (typeof content === 'string') return content
-  if (!Array.isArray(content)) return null
-
-  const text = content
-    .filter((part): part is { text: string } => (
+  const { role, parts } = value as { role?: unknown; parts?: unknown }
+  if (!Array.isArray(parts)) return null
+  const content = parts
+    .filter((part): part is { type: 'text'; text: string } => (
       !!part &&
       typeof part === 'object' &&
+      (part as { type?: unknown }).type === 'text' &&
       typeof (part as { text?: unknown }).text === 'string'
     ))
     .map((part) => part.text)
     .join('')
+  return { role, content }
+}
 
-  return text || null
+// Friendly text for the chat UI; upstream details only go to the server log.
+function toFriendlyError(caught: unknown): string {
+  // After failed retries the SDK wraps the real error in a RetryError.
+  const error = RetryError.isInstance(caught) ? caught.lastError : caught
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    return 'AI service took too long to respond. Please try again.'
+  }
+  if (APICallError.isInstance(error)) {
+    console.error('Groq API error:', { status: error.statusCode, message: error.message })
+    return 'AI service temporarily unavailable. Please try again.'
+  }
+  console.error('Chat API error:', error)
+  return 'Something went wrong. Please try again.'
 }
 
 export async function POST(req: NextRequest) {
@@ -57,7 +66,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json()
     const messages = Array.isArray(body?.messages)
-      ? body.messages.filter(isChatInputMessage)
+      ? body.messages.map(toChatInputMessage).filter(isChatInputMessage)
       : []
     const pantryContext = typeof body?.pantryContext === 'string'
       ? body.pantryContext.trim()
@@ -117,54 +126,35 @@ Budget / cost questions (e.g. "what can I make with the least money?", "cheapest
       )
     }
 
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${groqApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      signal: AbortSignal.timeout(GROQ_TIMEOUT_MS),
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...messages,
-        ],
-        max_tokens: 1024,
-        temperature: 0.7,
-      }),
+    const timeout = AbortSignal.timeout(GROQ_TIMEOUT_MS)
+    const result = streamText({
+      model: groq(GROQ_MODEL),
+      instructions: systemPrompt,
+      messages,
+      maxOutputTokens: 1024,
+      temperature: 0.7,
+      // Stop Groq on timeout, or when the user presses Stop / closes the tab.
+      abortSignal: AbortSignal.any([timeout, req.signal]),
+      // The default handler dumps the whole error (incl. request body); toFriendlyError logs it instead.
+      onError: () => {},
     })
 
-    if (!response.ok) {
-      const err = await response.text()
-      let details: { error?: { code?: string; message?: string } } | null = null
-      try {
-        details = JSON.parse(err)
-      } catch {
-        // Keep the upstream response out of the client if it is not JSON.
-      }
-      console.error('Groq API error:', {
-        status: response.status,
-        code: details?.error?.code,
-        message: details?.error?.message,
-      })
-      return NextResponse.json(
-        { error: 'AI service temporarily unavailable. Please try again.' },
-        { status: 502 }
-      )
-    }
-
-    const data: unknown = await response.json()
-    const content = getMessageContent(data)
-    if (!content) {
-      console.error('Groq API returned an unexpected response shape')
-      return NextResponse.json(
-        { error: 'AI service returned an invalid response. Please try again.' },
-        { status: 502 }
-      )
-    }
-
-    return NextResponse.json({ content })
+    return createUIMessageStreamResponse({
+      stream: toUIMessageStream({
+        // streamText ends an aborted call with an 'abort' part, not an error.
+        // Turn a timeout into an error so the user sees the friendly message.
+        stream: result.stream.pipeThrough(new TransformStream({
+          transform(part, controller) {
+            controller.enqueue(part.type === 'abort' && timeout.aborted
+              ? { type: 'error' as const, error: timeout.reason }
+              : part)
+          },
+        })),
+        onError: toFriendlyError,
+        // gpt-oss also streams its hidden reasoning; the UI only shows text, so don't send it.
+        sendReasoning: false,
+      }),
+    })
   } catch (error) {
     if (error instanceof Error && error.name === 'TimeoutError') {
       return NextResponse.json(
