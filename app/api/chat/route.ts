@@ -3,9 +3,10 @@ import { APICallError, RetryError, createUIMessageStreamResponse, streamText, to
 import { groq } from '@ai-sdk/groq'
 import { createClient } from '@/lib/supabase/server'
 import { DEMO_COOKIE } from '@/lib/demo'
-import { CHAT_MODEL, CHAT_TEMPERATURE, buildSystemPrompt, limitMessages, sanitizePantryContext, type ChatInputMessage } from '@/lib/chat-guardrails'
+import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MODEL, CHAT_TEMPERATURE, CONTINUE_PROMPT, buildSystemPrompt, limitMessages, sanitizePantryContext, type ChatInputMessage } from '@/lib/chat-guardrails'
 
-const GROQ_TIMEOUT_MS = 30_000
+// Room for a full-length reply (~16s at Groq speeds); a timeout keeps the partial text and offers Continue.
+const GROQ_TIMEOUT_MS = 60_000
 
 function isChatInputMessage(value: unknown): value is ChatInputMessage {
   if (!value || typeof value !== 'object') return false
@@ -69,6 +70,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'At least one chat message is required.' }, { status: 400 })
     }
 
+    // Continue a reply that stopped on the length limit: the client appends the new text to it.
+    if (body?.continue === true && messages.at(-1)?.role === 'assistant') {
+      messages.push({ role: 'user', content: CONTINUE_PROMPT })
+    }
+
     const systemPrompt = buildSystemPrompt(pantryContext)
 
     const groqApiKey = process.env.GROQ_API_KEY
@@ -84,7 +90,7 @@ export async function POST(req: NextRequest) {
       model: groq(CHAT_MODEL),
       instructions: systemPrompt,
       messages,
-      maxOutputTokens: 1024,
+      maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
       temperature: CHAT_TEMPERATURE,
       // Stop Groq on timeout, or when the user presses Stop / closes the tab.
       abortSignal: AbortSignal.any([timeout, req.signal]),
@@ -106,6 +112,9 @@ export async function POST(req: NextRequest) {
         onError: toFriendlyError,
         // gpt-oss also streams its hidden reasoning; the UI only shows text, so don't send it.
         sendReasoning: false,
+        // Store why the reply ended ('stop' | 'length' | …) on the message, so the UI can flag
+        // replies that hit the token limit or were cut off instead of presenting them as complete.
+        messageMetadata: ({ part }) => (part.type === 'finish' ? { finishReason: part.finishReason } : undefined),
       }),
     })
   } catch (error) {

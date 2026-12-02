@@ -8,6 +8,14 @@ export type ChatInputMessage = {
 // Shared with the eval test so it exercises the exact production setup.
 export const CHAT_MODEL = 'openai/gpt-oss-120b'
 export const CHAT_TEMPERATURE = 0.4 // was 0.7; lower = more consistent rule-following
+// gpt-oss is a reasoning model: its hidden reasoning tokens come out of this same budget.
+// 1024 cut multi-recipe answers off mid-recipe. Groq allows up to 65,536 for this model;
+// 8192 fits several full recipes (~6k words) while keeping a runaway reply bounded.
+export const CHAT_MAX_OUTPUT_TOKENS = 8192
+
+// Sent (server-side) as the next user turn when the client asks to continue a reply
+// that stopped on the length limit.
+export const CONTINUE_PROMPT = `Your previous reply was cut off by the length limit. Continue it from exactly where it stopped, even mid-sentence or mid-list. Do not repeat anything already written, do not restart, summarise or add an introduction. Finish any incomplete recipe fully.`
 
 // Caps keep cost bounded and stop clients from stuffing huge forged histories into the prompt.
 export const MAX_MESSAGES = 20
@@ -16,10 +24,11 @@ export const MAX_PANTRY_CONTEXT_CHARS = 3_000
 
 // Keep only the most recent turns, each trimmed to a sane length. The history must start
 // with a user turn, so drop a leading assistant message left over from the slice.
+// Assistant replies keep their END: that's where a continuation has to pick up from.
 export function limitMessages(messages: ChatInputMessage[]): ChatInputMessage[] {
   const recent = messages.slice(-MAX_MESSAGES).map((m) => ({
     role: m.role,
-    content: m.content.slice(0, MAX_MESSAGE_CHARS),
+    content: m.role === 'assistant' ? m.content.slice(-MAX_MESSAGE_CHARS) : m.content.slice(0, MAX_MESSAGE_CHARS),
   }))
   while (recent[0]?.role === 'assistant') recent.shift()
   return recent
@@ -67,6 +76,7 @@ The app renders Markdown — use it deliberately, not decoratively.
 - Within a meal section, use short bullets and bold important labels: **Cost to buy**, **Uses from pantry**, **Diet**, **Use soon**. Only include bullets that are relevant.
 - Keep cooking steps to a tight numbered list of major steps, or skip them for simple dishes.
 - When giving a full recipe, use this order: a line with **Prep time**, **Cook time** and **Serves**; then **Ingredients** as bullets; then **Method** as numbered steps; then one **To serve** suggestion.
+- Never leave a recipe unfinished. Every recipe you start must reach its last step and **To serve**. If several full recipes would make the answer very long, give fewer complete ones and offer to share more.
 - Use a Markdown table only to compare a few short values side by side.
 - State shared context once, up front. Skip generic disclaimers and filler. Be warm but efficient.
 

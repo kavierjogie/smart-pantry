@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useChat } from '@ai-sdk/react'
-import { APICallError, type UIMessage } from 'ai'
+import { APICallError, type FinishReason, type UIMessage } from 'ai'
 import { ArrowUp, ChefHat, RotateCcw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/current-user'
@@ -69,7 +69,13 @@ function buildOfflineReply(question: string, items: PantryItem[]): string {
   return [lead, ...sections, '_The live AI service is unavailable right now, so this suggestion was generated from your pantry offline._'].join('\n\n')
 }
 
-function messageText(message: UIMessage): string {
+// The route stores why each reply ended; anything but 'stop' means it may be incomplete.
+type ChatMessage = UIMessage<{ finishReason?: FinishReason }>
+
+// A reply that hits the length limit is continued automatically this many times, then the user decides.
+const MAX_AUTO_CONTINUES = 2
+
+function messageText(message: ChatMessage): string {
   return message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('')
 }
 
@@ -89,6 +95,19 @@ function chatErrorText(error: Error): string {
   return error.message || CHAT_ERROR // error sent mid-stream by the route's onError
 }
 
+// What to tell the user when the last reply didn't finish cleanly (null = it did).
+function replyNotice(last: ChatMessage | undefined, error: Error | undefined): { text: string; canContinue: boolean } | null {
+  const hasText = last?.role === 'assistant' && !!messageText(last).trim()
+  const finishReason = last?.role === 'assistant' ? last.metadata?.finishReason : undefined
+  if (hasText && finishReason === 'stop') return null
+  if (error) return { text: `${chatErrorText(error)}${hasText ? ' The reply above is incomplete.' : ''}`, canContinue: hasText }
+  if (!last) return null
+  if (!hasText) return { text: 'No response came back.', canContinue: false }
+  if (finishReason === 'length') return { text: 'This reply hit the length limit and is incomplete.', canContinue: true }
+  if (finishReason === undefined) return { text: 'Reply stopped before it finished.', canContinue: true }
+  return { text: 'This reply may be incomplete.', canContinue: false }
+}
+
 function AssistantAvatar() {
   return (
     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-highlight-soft text-foreground" aria-hidden>
@@ -105,16 +124,24 @@ export default function AssistantPage() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
-  const { messages, setMessages, sendMessage: sendChatMessage, status, stop } = useChat({
-    // Show failures in the chat as before; demo mode falls back to an offline, pantry-aware reply.
-    onError: (error) => {
+  const autoContinues = useRef(0)
+
+  const { messages, setMessages, sendMessage: sendChatMessage, regenerate, status, error, stop } = useChat<ChatMessage>({
+    // Errors are shown under the reply (partial text is kept); demo mode falls back to an offline, pantry-aware reply.
+    onError: () => {
+      if (!isDemoMode()) return
       setMessages((prev) => {
         const question = prev.findLast((m) => m.role === 'user')
-        const text = isDemoMode()
-          ? buildOfflineReply(question ? messageText(question) : '', pantryItems)
-          : chatErrorText(error)
-        return [...prev, { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text }] }]
+        const text = buildOfflineReply(question ? messageText(question) : '', pantryItems)
+        return [...prev, { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text }], metadata: { finishReason: 'stop' } }]
       })
+    },
+    // Hit the output limit? Ask the model to pick up where it stopped (bounded, never on a normal finish).
+    onFinish: ({ finishReason, isAbort, isError }) => {
+      if (finishReason === 'length' && !isAbort && !isError && autoContinues.current < MAX_AUTO_CONTINUES) {
+        autoContinues.current++
+        setTimeout(continueReply) // let useChat finish settling this request first
+      }
     },
   })
   const loading = status === 'submitted' || status === 'streaming'
@@ -122,6 +149,7 @@ export default function AssistantPage() {
   // Show the typing dots until the first words of the reply arrive.
   const waiting = loading && !(lastMessage?.role === 'assistant' && messageText(lastMessage))
   const visibleMessages = messages.filter((msg) => msg.role === 'user' || messageText(msg))
+  const notice = loading ? null : replyNotice(lastMessage, status === 'error' ? error : undefined)
 
   const loadContext = useCallback(async () => {
     const user = await getCurrentUser()
@@ -149,12 +177,23 @@ export default function AssistantPage() {
   function sendMessage(text: string) {
     if (!text.trim() || loading) return
     setInput('')
+    autoContinues.current = 0
     // useChat posts { id, messages, trigger, ... } to /api/chat; `body` is merged into that request body.
     sendChatMessage(
       { text: text.trim() },
       { body: { pantryContext: buildPantryContext(pantryItems, profile) } },
     )
     inputRef.current?.focus()
+  }
+
+  // No new message: useChat streams the answer into the last assistant reply, appending to it.
+  function continueReply() {
+    sendChatMessage(undefined, { body: { pantryContext: buildPantryContext(pantryItems, profile), continue: true } })
+  }
+
+  function retryReply() {
+    autoContinues.current = 0
+    regenerate({ body: { pantryContext: buildPantryContext(pantryItems, profile) } })
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -236,9 +275,31 @@ export default function AssistantPage() {
                   <AssistantAvatar />
                   <div className="min-w-0 max-w-[85%] rounded-xl rounded-tl-sm border-2 border-border bg-card px-4 py-3 text-foreground">
                     <ChatMarkdown content={messageText(msg)} />
+                    {/* The last reply gets the full notice below; earlier cut-off replies keep a quiet flag. */}
+                    {msg !== lastMessage && msg.metadata?.finishReason !== 'stop' && (
+                      <p className="mt-2 text-xs text-muted-foreground">This reply is incomplete.</p>
+                    )}
                   </div>
                 </div>
               )
+            )}
+
+            {loading && !waiting && (
+              <p className="pl-11 text-xs text-muted-foreground motion-safe:animate-pulse">Still writing…</p>
+            )}
+
+            {notice && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-11 text-xs text-muted-foreground" role="status">
+                <span>{notice.text}</span>
+                {notice.canContinue && (
+                  <button type="button" onClick={continueReply} className="font-medium text-foreground underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    Continue
+                  </button>
+                )}
+                <button type="button" onClick={retryReply} className="font-medium text-foreground underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  Retry
+                </button>
+              </div>
             )}
 
             {waiting && (

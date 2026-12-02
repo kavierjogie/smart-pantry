@@ -3,6 +3,7 @@ import test, { describe } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  CHAT_MAX_OUTPUT_TOKENS,
   CHAT_MODEL,
   CHAT_TEMPERATURE,
   MAX_MESSAGES,
@@ -69,6 +70,13 @@ describe('limitMessages', () => {
     const [out] = limitMessages([msg('user', 'a'.repeat(MAX_MESSAGE_CHARS + 500))])
     assert.equal(out.content.length, MAX_MESSAGE_CHARS)
   })
+
+  test('keeps the end of long assistant replies so a continuation knows where it stopped', () => {
+    const reply = 'x'.repeat(MAX_MESSAGE_CHARS) + 'END'
+    const [, out] = limitMessages([msg('user', 'q'), msg('assistant', reply)])
+    assert.equal(out.content.length, MAX_MESSAGE_CHARS)
+    assert.ok(out.content.endsWith('END'))
+  })
 })
 
 // --- Live eval of the required scenarios against the real model ----------------------------
@@ -85,7 +93,7 @@ describe('live guardrail eval', { skip: !live && 'set CHAT_EVAL=1 and GROQ_API_K
       model: groq(CHAT_MODEL),
       instructions: buildSystemPrompt(''),
       messages: [{ role: 'user', content: question }],
-      maxOutputTokens: 1024,
+      maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
       temperature: CHAT_TEMPERATURE,
     })
     console.log(`\n--- Q: ${question}\n${text}\n`)
