@@ -49,6 +49,13 @@
   --radius-lg: 0.375rem;
   --radius-xl: 0.5rem;
   --radius-2xl: 0.75rem;
+
+  /* "Settle": a label placed on the shelf. Plays once; reduced-motion rule below disables it. */
+  --animate-settle: settle 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes settle {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
 @layer base {

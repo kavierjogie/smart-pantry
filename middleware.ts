@@ -39,7 +39,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && isAuthPage) {
+  // reset-password needs the (recovery) session to set the new password, so signed-in users may stay on it.
+  if (user && isAuthPage && request.nextUrl.pathname !== '/auth/reset-password') {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)

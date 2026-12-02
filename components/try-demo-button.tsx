@@ -15,23 +15,29 @@ export function TryDemoButton() {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
-        or
+        or explore first
         <span className="h-px flex-1 bg-border" />
       </div>
       <Button
         type="button"
         variant="outline"
         onClick={handleClick}
-        className="group w-full gap-2 border-primary/40 bg-accent text-primary hover:border-primary/40 hover:bg-accent hover:text-primary"
+        className="group h-auto w-full justify-between gap-3 whitespace-normal border-highlight/70 bg-highlight-soft px-3 py-3 text-left text-primary hover:border-highlight hover:bg-highlight-soft hover:text-primary hover:shadow-[0_6px_16px_-8px_rgb(227_106_46/0.6)]"
       >
-        <Sparkles className="h-4 w-4" />
-        Try the demo
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        <span className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-card">
+            <Sparkles className="h-[18px] w-[18px] text-highlight" aria-hidden />
+          </span>
+          <span>
+            <span className="block text-base font-semibold">Try the demo</span>
+            <span className="block text-xs font-normal text-muted-foreground">No sign-up needed · sample pantry included</span>
+          </span>
+        </span>
+        <ArrowRight className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
       </Button>
-      <p className="text-center text-xs text-muted-foreground">No sign-up needed · explore with a sample pantry</p>
     </div>
   )
 }
