@@ -16,6 +16,8 @@ type Props = {
   onSave?: () => void
   onAddToShopping?: (items: Partial<ShoppingItem>[]) => void
   isSaved?: boolean
+  /** Shorter card for previews: smaller image, no description or tags. */
+  compact?: boolean
 }
 
 const difficultyColor = {
@@ -51,7 +53,7 @@ function RecipeImage({ recipe, className }: { recipe: Props['match']['recipe']; 
   return <RecipeImagePlaceholder className={className} />
 }
 
-export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
+export function RecipeCard({ match, onSave, onAddToShopping, isSaved, compact }: Props) {
   const [open, setOpen] = useState(false)
   const { recipe, availableIngredients, missingIngredients, matchPercentage } = match
 
@@ -72,19 +74,19 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
   return (
     <>
       <Card className="overflow-hidden hover:border-input transition-colors cursor-pointer" onClick={() => setOpen(true)}>
-        <RecipeImage recipe={recipe} className="h-36 w-full" />
-        <CardHeader className="pb-3">
+        <RecipeImage recipe={recipe} className={compact ? 'h-28 w-full' : 'h-36 w-full'} />
+        <CardHeader className={compact ? 'p-4 pb-2' : 'pb-3'}>
           <div className="flex items-start justify-between gap-2">
             <CardTitle className="text-base leading-snug">{recipe.name}</CardTitle>
             <Badge variant={difficultyColor[recipe.difficulty]} className="shrink-0 capitalize">
               {recipe.difficulty}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground line-clamp-2">{recipe.description}</p>
+          {!compact && <p className="text-sm text-muted-foreground line-clamp-2">{recipe.description}</p>}
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className={compact ? 'space-y-2.5 p-4 pt-0' : 'space-y-3'}>
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{availableIngredients.length} of {recipe.ingredients.filter(i => !i.optional).length} ingredients on hand</span>
               <span className="font-medium">{matchPercentage}%</span>
             </div>
@@ -98,11 +100,13 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1">
-            {(recipe.dietary_tags ?? []).slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-xs capitalize">{tag}</Badge>
-            ))}
-          </div>
+          {!compact && (
+            <div className="flex flex-wrap gap-1">
+              {(recipe.dietary_tags ?? []).slice(0, 3).map((tag) => (
+                <Badge key={tag} variant="secondary" className="text-xs capitalize">{tag}</Badge>
+              ))}
+            </div>
+          )}
 
           {missingIngredients.length > 0 && (
             <p className="text-xs text-warning bg-warning-soft rounded-lg px-2 py-1.5">

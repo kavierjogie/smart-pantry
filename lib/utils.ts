@@ -1,6 +1,6 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { differenceInDays, format, parseISO } from 'date-fns'
+import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import {
   Carrot, Milk, Beef, Fish, Wheat, Package,
   Snowflake, CupSoda, Droplet, Cookie, Croissant, Leaf,
@@ -24,7 +24,8 @@ export function formatDate(dateStr: string | null): string {
 export function daysUntilExpiry(dateStr: string | null): number | null {
   if (!dateStr) return null
   try {
-    return differenceInDays(parseISO(dateStr), new Date())
+    // Calendar days, not 24h blocks: tomorrow is 1 even late in the day.
+    return differenceInCalendarDays(parseISO(dateStr), new Date())
   } catch {
     return null
   }
