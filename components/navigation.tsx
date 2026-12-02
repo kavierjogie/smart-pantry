@@ -84,6 +84,7 @@ function DemoBadge({ className }: { className?: string }) {
     >
       <FlaskConical className="h-3.5 w-3.5" aria-hidden />
       Demo mode
+      <span className="sr-only">: exploring with sample data stored in this browser</span>
     </span>
   )
 }
@@ -97,16 +98,12 @@ export function Sidebar({ demo = false }: { demo?: boolean }) {
         <Logo />
         <div>
           <p className="font-heading text-base font-bold leading-tight">Smart Pantry</p>
-          <p className="text-xs text-primary-foreground/85">Recipe Assistant</p>
+          {/* Demo badge takes the subtitle's slot so the nav below never shifts. */}
+          {demo
+            ? <DemoBadge className="mt-0.5 border-0 px-1.5 py-0 leading-4" />
+            : <p className="text-xs text-primary-foreground/85">Recipe Assistant</p>}
         </div>
       </div>
-
-      {demo && (
-        <div className="mx-1 -mt-4 mb-6 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5">
-          <DemoBadge className="border-0 bg-transparent px-0 py-0" />
-          <p className="text-sm text-foreground mt-1">Exploring with sample data — your changes are saved in this browser.</p>
-        </div>
-      )}
 
       <nav className="flex flex-col gap-1 flex-1">
         {links.map((link) => (
