@@ -15,7 +15,8 @@ import { toast } from 'sonner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 
-const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316']
+// Jar Labels chart colours (charts render SVG, so they need literal values, not CSS classes).
+const CHART = { bar: '#1B2A41', grid: '#E6DAC0', tick: '#475467', border: '#D4C4A4' }
 
 function StatBox({ icon: Icon, label, value, sub, color }: {
   icon: React.ElementType; label: string; value: string; sub?: string; color: string
@@ -25,9 +26,9 @@ function StatBox({ icon: Icon, label, value, sub, color }: {
       <CardContent className="p-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-slate-500">{label}</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{value}</p>
-            {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="text-2xl font-bold text-foreground mt-1">{value}</p>
+            {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
           </div>
           <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}>
             <Icon className="h-5 w-5" />
@@ -75,10 +76,10 @@ export default function InsightsPage() {
   const lowStock = pantryItems.filter(isLowStock)
 
   const stockStatus = [
-    { name: 'Good stock', value: pantryItems.filter(i => !isLowStock(i) && !isExpired(i.expiry_date)).length },
-    { name: 'Low stock', value: lowStock.length },
-    { name: 'Expiring soon', value: expiringItems.length },
-    { name: 'Expired', value: expiredItems.length },
+    { name: 'Good stock', color: '#2E6B3A', value: pantryItems.filter(i => !isLowStock(i) && !isExpired(i.expiry_date)).length },
+    { name: 'Low stock', color: '#B8862B', value: lowStock.length },
+    { name: 'Expiring soon', color: '#E36A2E', value: expiringItems.length },
+    { name: 'Expired', color: '#A8321C', value: expiredItems.length },
   ].filter(d => d.value > 0)
 
   if (loading) {
@@ -114,8 +115,8 @@ export default function InsightsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Food Insights</h1>
-        <p className="text-slate-500 text-sm mt-1">An overview of your pantry health and food habits</p>
+        <h1 className="text-2xl font-bold text-foreground">Food Insights</h1>
+        <p className="text-muted-foreground text-sm mt-1">An overview of your pantry health and food habits</p>
       </div>
 
       {/* Stats */}
@@ -125,28 +126,28 @@ export default function InsightsPage() {
           label="Estimated stock value"
           value={formatCurrency(totalPurchaseValue)}
           sub="based on purchase prices"
-          color="bg-emerald-100 text-emerald-700"
+          color="bg-secondary text-primary"
         />
         <StatBox
           icon={TrendingDown}
           label="Estimated waste"
           value={formatCurrency(wasteValue)}
           sub={`${expiredItems.length} expired item${expiredItems.length !== 1 ? 's' : ''}`}
-          color="bg-red-100 text-red-700"
+          color="bg-destructive-soft text-destructive"
         />
         <StatBox
           icon={AlertTriangle}
           label="Expiring within 7 days"
           value={String(expiringItems.length)}
           sub={expiringItems.map(i => i.name).slice(0, 2).join(', ') || 'None — well done!'}
-          color="bg-amber-100 text-amber-700"
+          color="bg-warning-soft text-warning"
         />
         <StatBox
           icon={BarChart3}
           label="Low stock alerts"
           value={String(lowStock.length)}
           sub={lowStock.map(i => i.name).slice(0, 2).join(', ') || 'All well stocked'}
-          color="bg-blue-100 text-blue-700"
+          color="bg-secondary text-primary"
         />
       </div>
 
@@ -159,18 +160,18 @@ export default function InsightsPage() {
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={byCategory} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 11, fill: '#94a3b8' }}
+                  tick={{ fontSize: 13, fill: CHART.tick }}
                   tickFormatter={(v) => v.charAt(0).toUpperCase() + v.slice(1, 4)}
                 />
-                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} allowDecimals={false} />
+                <YAxis tick={{ fontSize: 13, fill: CHART.tick }} allowDecimals={false} />
                 <Tooltip
-                  contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: 12 }}
+                  contentStyle={{ borderRadius: '6px', border: `2px solid ${CHART.border}`, background: '#FFFCF5', fontSize: 14 }}
                   formatter={(v) => [v, 'items']}
                 />
-                <Bar dataKey="value" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="value" fill={CHART.bar} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -193,14 +194,14 @@ export default function InsightsPage() {
                   paddingAngle={3}
                   dataKey="value"
                 >
-                  {stockStatus.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                  {stockStatus.map((d) => (
+                    <Cell key={d.name} fill={d.color} />
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: 12 }}
+                  contentStyle={{ borderRadius: '6px', border: `2px solid ${CHART.border}`, background: '#FFFCF5', fontSize: 14 }}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 14 }} formatter={(v) => <span style={{ color: '#1B2A41' }}>{v}</span>} />
               </PieChart>
             </ResponsiveContainer>
           </CardContent>
@@ -217,7 +218,7 @@ export default function InsightsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-slate-500 border-b">
+                  <tr className="text-left text-muted-foreground border-b">
                     <th className="pb-2 font-medium">Item</th>
                     <th className="pb-2 font-medium">Category</th>
                     <th className="pb-2 font-medium">Qty</th>
@@ -225,20 +226,20 @@ export default function InsightsPage() {
                     <th className="pb-2 font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {[...expiredItems, ...expiringItems].map((item) => (
                     <tr key={item.id}>
-                      <td className="py-2.5 font-medium text-slate-800">{item.name}</td>
-                      <td className="py-2.5 text-slate-500 capitalize">{item.category}</td>
-                      <td className="py-2.5 text-slate-500">{item.quantity} {item.unit}</td>
-                      <td className="py-2.5 text-slate-500">
+                      <td className="py-2.5 font-medium text-foreground">{item.name}</td>
+                      <td className="py-2.5 text-muted-foreground capitalize">{item.category}</td>
+                      <td className="py-2.5 text-muted-foreground">{item.quantity} {item.unit}</td>
+                      <td className="py-2.5 text-muted-foreground">
                         {item.expiry_date ? new Date(item.expiry_date).toLocaleDateString('en-ZA') : '—'}
                       </td>
                       <td className="py-2.5">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           isExpired(item.expiry_date)
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-destructive-soft text-destructive'
+                            : 'bg-warning-soft text-warning'
                         }`}>
                           {isExpired(item.expiry_date) ? 'Expired' : 'Expiring soon'}
                         </span>

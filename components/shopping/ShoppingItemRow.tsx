@@ -44,7 +44,7 @@ export function ShoppingItemRow({ item, onToggle, onDelete, onMoveToStock }: Pro
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={cn('text-sm font-medium', item.checked && 'line-through text-slate-400')}>
+            <span className={cn('text-sm font-medium', item.checked && 'line-through text-muted-foreground')}>
               {item.name}
             </span>
             {item.recipe_name && (
@@ -53,7 +53,7 @@ export function ShoppingItemRow({ item, onToggle, onDelete, onMoveToStock }: Pro
               </Badge>
             )}
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {item.quantity} {item.unit}
           </p>
         </div>
@@ -63,7 +63,7 @@ export function ShoppingItemRow({ item, onToggle, onDelete, onMoveToStock }: Pro
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+              className="h-8 w-8 text-primary hover:text-primary hover:bg-accent"
               title="Move to pantry"
               aria-label="Move to pantry"
               onClick={() => setMoveOpen(true)}
@@ -74,7 +74,7 @@ export function ShoppingItemRow({ item, onToggle, onDelete, onMoveToStock }: Pro
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-slate-400 hover:text-red-600"
+            className="h-8 w-8 text-muted-foreground hover:text-destructive"
             aria-label="Delete item"
             onClick={() => onDelete(item.id)}
           >

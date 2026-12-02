@@ -55,18 +55,18 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+    <div className="min-h-screen flex items-center justify-center p-6 bg-muted">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex items-center gap-2 mb-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <ChefHat className="h-5 w-5" />
           </div>
-          <span className="font-semibold text-slate-900">Smart Pantry</span>
+          <span className="font-semibold text-foreground">Smart Pantry</span>
         </div>
 
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Create your account</h2>
-          <p className="text-slate-500 mt-1">Start tracking your pantry for free</p>
+          <h2 className="text-2xl font-bold text-foreground">Create your account</h2>
+          <p className="text-muted-foreground mt-1">Start tracking your pantry for free</p>
         </div>
 
         <form onSubmit={handleSignup} className="space-y-4">
@@ -123,9 +123,9 @@ export default function SignupPage() {
 
         <TryDemoButton />
 
-        <p className="text-center text-sm text-slate-500">
+        <p className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link href="/auth/login" className="text-emerald-600 font-medium hover:underline">
+          <Link href="/auth/login" className="text-primary font-medium hover:underline">
             Sign in
           </Link>
         </p>

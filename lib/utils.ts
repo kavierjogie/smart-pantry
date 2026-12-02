@@ -51,10 +51,10 @@ export function getExpiryColor(dateStr: string | null): string {
   if (!dateStr) return 'text-muted-foreground'
   const days = daysUntilExpiry(dateStr)
   if (days === null) return 'text-muted-foreground'
-  if (days < 0) return 'text-red-600'
-  if (days <= 3) return 'text-red-500'
-  if (days <= 7) return 'text-amber-500'
-  return 'text-green-600'
+  if (days < 0) return 'text-destructive'
+  if (days <= 3) return 'text-destructive'
+  if (days <= 7) return 'text-warning'
+  return 'text-success'
 }
 
 export function getCategoryIcon(category: string): LucideIcon {

@@ -155,16 +155,16 @@ export default function AssistantPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] max-w-3xl mx-auto">
+    <div className="flex flex-col h-[calc(100dvh-13rem)] lg:h-[calc(100dvh-4rem)] max-w-3xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between pb-4 border-b mb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100">
-            <Sparkles className="h-5 w-5 text-violet-600" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-highlight">
+            <Sparkles className="h-5 w-5 text-primary" aria-hidden />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-slate-900">AI Food Assistant</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="text-lg font-bold text-foreground">AI Food Assistant</h1>
+            <p className="text-sm text-muted-foreground">
               {dataLoaded
                 ? `Knows about your ${pantryItems.length} pantry items`
                 : 'Loading your pantry context…'}
@@ -172,7 +172,7 @@ export default function AssistantPage() {
           </div>
         </div>
         {messages.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearChat} className="gap-2 text-slate-500">
+          <Button variant="ghost" size="sm" onClick={clearChat} className="gap-2 text-muted-foreground">
             <RefreshCw className="h-4 w-4" />
             Clear
           </Button>
@@ -184,11 +184,11 @@ export default function AssistantPage() {
         {messages.length === 0 && (
           <div className="space-y-6 py-6">
             <div className="text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50 mx-auto mb-3">
-                <Bot className="h-8 w-8 text-violet-500" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-highlight-soft mx-auto mb-3">
+                <Bot className="h-8 w-8 text-foreground" />
               </div>
-              <h2 className="font-semibold text-slate-800">What would you like to cook?</h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <h2 className="font-semibold text-foreground">What would you like to cook?</h2>
+              <p className="text-sm text-muted-foreground mt-1">
                 I can suggest recipes, answer cooking questions, and help you use up ingredients before they expire.
               </p>
             </div>
@@ -197,7 +197,7 @@ export default function AssistantPage() {
                 <button
                   key={prompt}
                   onClick={() => sendMessage(prompt)}
-                  className="text-left text-sm rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-violet-300 hover:bg-violet-50 transition-colors text-slate-700"
+                  className="text-left text-sm rounded-lg border-2 border-border bg-card px-4 py-3 hover:border-input hover:bg-accent transition-colors text-foreground"
                 >
                   {prompt}
                 </button>
@@ -216,15 +216,15 @@ export default function AssistantPage() {
           >
             <div className={cn(
               'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-              msg.role === 'user' ? 'bg-emerald-600 text-white' : 'bg-violet-100 text-violet-600'
+              msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-highlight-soft text-foreground'
             )}>
               {msg.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
             </div>
             <div className={cn(
-              'max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed',
+              'max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed',
               msg.role === 'user'
-                ? 'bg-emerald-600 text-white rounded-tr-sm whitespace-pre-wrap'
-                : 'bg-white border text-slate-800 rounded-tl-sm shadow-sm'
+                ? 'bg-primary text-primary-foreground rounded-tr-sm whitespace-pre-wrap'
+                : 'bg-card border-2 text-foreground rounded-tl-sm'
             )}>
               {msg.role === 'assistant' ? <ChatMarkdown content={messageText(msg)} /> : messageText(msg)}
             </div>
@@ -233,15 +233,15 @@ export default function AssistantPage() {
 
         {waiting && (
           <div className="flex gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-highlight-soft text-foreground">
               <Bot className="h-4 w-4" />
             </div>
-            <div className="bg-white border rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+            <div className="bg-card border-2 rounded-xl rounded-tl-sm px-4 py-3">
               <div className="flex gap-1">
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="h-2 w-2 rounded-full bg-violet-400 animate-bounce"
+                    className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce"
                     style={{ animationDelay: `${i * 150}ms` }}
                   />
                 ))}
@@ -286,7 +286,7 @@ export default function AssistantPage() {
             </Button>
           )}
         </div>
-        <p className="text-xs text-slate-400 mt-2">
+        <p className="text-xs text-muted-foreground mt-2">
           Powered by Groq — your pantry context is included automatically · Press Enter to send
         </p>
       </div>

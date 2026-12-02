@@ -29,9 +29,9 @@ function StatCard({ icon: Icon, label, value, sub, color }: {
       <CardContent className="p-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-slate-500">{label}</p>
-            <p className="text-3xl font-bold text-slate-900 mt-1">{value}</p>
-            {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="text-3xl font-bold text-foreground mt-1">{value}</p>
+            {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
           </div>
           <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${color}`}>
             <Icon className="h-6 w-6" />
@@ -123,8 +123,8 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             {new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
         </div>
@@ -146,35 +146,35 @@ export default function DashboardPage() {
           label="Pantry items"
           value={pantryItems.length}
           sub={`${pantryItems.length === 1 ? '1 item' : `${pantryItems.length} items`} in stock`}
-          color="bg-emerald-100 text-emerald-700"
+          color="bg-secondary text-primary"
         />
         <StatCard
           icon={TrendingDown}
           label="Running low"
           value={lowStockItems.length}
           sub={lowStockItems.length > 0 ? `${lowStockItems.map(i => i.name).slice(0, 2).join(', ')}` : 'All well stocked'}
-          color="bg-amber-100 text-amber-700"
+          color="bg-warning-soft text-warning"
         />
         <StatCard
           icon={Clock}
           label="Expiring soon"
           value={expiringItems.length + expiredItems.length}
           sub={expiredItems.length > 0 ? `${expiredItems.length} already expired` : 'Within 7 days'}
-          color="bg-orange-100 text-orange-700"
+          color="bg-warning-soft text-warning"
         />
         <StatCard
           icon={ShoppingCart}
           label="Shopping list"
           value={pendingShopping.length}
           sub="items to buy"
-          color="bg-blue-100 text-blue-700"
+          color="bg-secondary text-primary"
         />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Today's suggestion */}
         <div className="lg:col-span-2 space-y-4">
-          <h2 className="text-lg font-semibold text-slate-900">Cook tonight</h2>
+          <h2 className="text-lg font-semibold text-foreground">Cook tonight</h2>
           {topRecipes.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {topRecipes.map((match) => (
@@ -228,7 +228,7 @@ export default function DashboardPage() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-amber-500" />
+                  <Clock className="h-4 w-4 text-warning" />
                   Use these first
                 </CardTitle>
               </CardHeader>
@@ -238,7 +238,7 @@ export default function DashboardPage() {
                   return (
                     <div key={item.id} className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2 min-w-0">
-                        <CategoryIcon className="h-4 w-4 text-slate-500 shrink-0" />
+                        <CategoryIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                         <span className="truncate">{item.name}</span>
                       </div>
                       <Badge
@@ -250,7 +250,7 @@ export default function DashboardPage() {
                     </div>
                   )
                 })}
-                <Link href="/pantry" className="text-xs text-emerald-600 hover:underline font-medium">
+                <Link href="/pantry" className="text-xs text-primary hover:underline font-medium">
                   View all pantry items →
                 </Link>
               </CardContent>
@@ -261,7 +261,7 @@ export default function DashboardPage() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
-                <ShoppingCart className="h-4 w-4 text-blue-500" />
+                <ShoppingCart className="h-4 w-4 text-primary" />
                 Shopping list
                 {pendingShopping.length > 0 && (
                   <Badge variant="secondary" className="ml-auto text-xs">
@@ -275,21 +275,21 @@ export default function DashboardPage() {
                 <div className="space-y-2">
                   {pendingShopping.slice(0, 5).map((item) => (
                     <div key={item.id} className="flex items-center gap-2 text-sm">
-                      <div className="h-4 w-4 rounded border border-slate-300 shrink-0" />
+                      <div className="h-4 w-4 rounded border border-input shrink-0" />
                       <span className="truncate">{item.name}</span>
-                      <span className="text-slate-400 text-xs ml-auto shrink-0">{item.quantity} {item.unit}</span>
+                      <span className="text-muted-foreground text-xs ml-auto shrink-0">{item.quantity} {item.unit}</span>
                     </div>
                   ))}
                   {pendingShopping.length > 5 && (
-                    <p className="text-xs text-slate-400">+{pendingShopping.length - 5} more items</p>
+                    <p className="text-xs text-muted-foreground">+{pendingShopping.length - 5} more items</p>
                   )}
-                  <Link href="/shopping" className="text-xs text-emerald-600 hover:underline font-medium block mt-1">
+                  <Link href="/shopping" className="text-xs text-primary hover:underline font-medium block mt-1">
                     View full list →
                   </Link>
                 </div>
               ) : (
                 <div className="text-center py-3">
-                  <p className="text-sm text-slate-400">Your shopping list is empty</p>
+                  <p className="text-sm text-muted-foreground">Your shopping list is empty</p>
                   <Link href="/shopping">
                     <Button variant="outline" size="sm" className="mt-2">Add items</Button>
                   </Link>
@@ -311,9 +311,9 @@ export default function DashboardPage() {
                 { label: 'Ask AI', href: '/assistant', icon: AlertTriangle },
               ].map((action) => (
                 <Link key={action.href} href={action.href}>
-                  <div className="flex flex-col items-center gap-1.5 rounded-lg border p-3 hover:bg-slate-50 transition-colors cursor-pointer text-center">
-                    <action.icon className="h-5 w-5 text-emerald-600" />
-                    <span className="text-xs font-medium text-slate-700">{action.label}</span>
+                  <div className="flex flex-col items-center gap-1.5 rounded-lg border p-3 hover:bg-muted transition-colors cursor-pointer text-center">
+                    <action.icon className="h-5 w-5 text-primary" />
+                    <span className="text-xs font-medium text-foreground">{action.label}</span>
                   </div>
                 </Link>
               ))}

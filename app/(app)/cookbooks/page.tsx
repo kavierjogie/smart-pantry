@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ExternalLink, Star, Library } from 'lucide-react'
+import { ExternalLink, Star, Library, BookOpen } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -53,12 +53,12 @@ export default function CookbooksPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100">
-          <Library className="h-5 w-5 text-amber-700" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning-soft">
+          <Library className="h-5 w-5 text-warning" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Cookbooks</h1>
-          <p className="text-slate-500 text-sm">Handpicked recommendations to grow your cooking skills</p>
+          <h1 className="text-2xl font-bold text-foreground">Cookbooks</h1>
+          <p className="text-muted-foreground text-sm">Handpicked recommendations to grow your cooking skills</p>
         </div>
       </div>
 
@@ -75,7 +75,7 @@ export default function CookbooksPage() {
         ))}
       </div>
 
-      <p className="text-xs text-slate-400 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+      <p className="text-xs text-muted-foreground bg-warning-soft border border-warning/30 rounded-lg px-3 py-2">
         📚 Live cookbook recommendations from Open Library. Book details and availability vary by edition and region.
       </p>
 
@@ -102,38 +102,38 @@ export default function CookbooksPage() {
         </div>
       )}
       {!isLoading && error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        <div className="rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive">{error}</div>
       )}
       {!isLoading && !error && cookbooks.length === 0 && (
-        <p className="text-sm text-slate-500 py-8 text-center">No cookbooks found for this category.</p>
+        <p className="text-sm text-muted-foreground py-8 text-center">No cookbooks found for this category.</p>
       )}
 
       {!isLoading && !error && cookbooks.length > 0 && <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {cookbooks.map((book) => (
-          <Card key={book.id} className="flex flex-col hover:shadow-md transition-shadow">
+          <Card key={book.id} className="flex flex-col hover:border-input transition-colors">
             <CardContent className="p-5 flex flex-col h-full">
               <div className="flex items-start gap-4 mb-4">
                 {book.image_url ? (
-                  <img src={book.image_url} alt={`Cover of ${book.title}`} className="flex-shrink-0 w-14 h-20 rounded-lg object-cover bg-amber-100" />
+                  <img src={book.image_url} alt={`Cover of ${book.title}`} className="flex-shrink-0 w-14 h-20 rounded-md object-cover bg-muted border-2 border-border" />
                 ) : (
-                  <div className="flex-shrink-0 w-14 h-20 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center text-2xl">📖</div>
+                  <div className="flex-shrink-0 w-14 h-20 bg-muted border-2 border-border rounded-md flex items-center justify-center"><BookOpen className="h-6 w-6 text-muted-foreground" aria-hidden /></div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-slate-900 leading-snug line-clamp-2">{book.title}</h3>
-                  <p className="text-sm text-slate-500 mt-0.5">{book.author}</p>
+                  <h3 className="font-semibold text-foreground leading-snug line-clamp-2">{book.title}</h3>
+                  <p className="text-sm text-muted-foreground mt-0.5">{book.author}</p>
                   <div className="flex items-center gap-1 mt-1">
                     {[...Array(5)].map((_, i) => (
                       <Star
                         key={i}
-                        className={`h-3.5 w-3.5 ${i < Math.round(book.rating) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'}`}
+                        className={`h-3.5 w-3.5 ${i < Math.round(book.rating) ? 'text-highlight fill-highlight' : 'text-input fill-transparent'}`}
                       />
                     ))}
-                    <span className="text-xs text-slate-500 ml-1">{book.rating > 0 ? book.rating : 'Not rated'}</span>
+                    <span className="text-xs text-muted-foreground ml-1">{book.rating > 0 ? book.rating : 'Not rated'}</span>
                   </div>
                 </div>
               </div>
 
-              <p className="text-sm text-slate-600 leading-relaxed flex-1 line-clamp-3">{book.description}</p>
+              <p className="text-sm text-muted-foreground leading-relaxed flex-1 line-clamp-3">{book.description}</p>
 
               <div className="mt-4 space-y-3">
                 <div className="flex flex-wrap gap-1">
@@ -146,7 +146,7 @@ export default function CookbooksPage() {
                   href={book.buy_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-amber-700 hover:text-amber-800 border border-amber-200 rounded-lg px-3 py-2 hover:bg-amber-50 transition-colors w-full justify-center"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-warning hover:text-warning border border-warning/30 rounded-lg px-3 py-2 hover:bg-warning-soft transition-colors w-full justify-center"
                 >
                   <ExternalLink className="h-4 w-4" />
                   View book

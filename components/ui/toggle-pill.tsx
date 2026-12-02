@@ -11,10 +11,10 @@ export const TogglePill = React.forwardRef<HTMLButtonElement, Props>(
       ref={ref}
       type={type}
       className={cn(
-        'rounded-full px-3 py-1 text-xs font-medium border transition-colors capitalize',
+        'min-h-9 rounded-full px-3.5 py-1 text-sm font-medium border-2 transition-colors capitalize',
         active
-          ? 'bg-emerald-600 text-white border-emerald-600'
-          : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300',
+          ? 'bg-primary text-primary-foreground border-primary'
+          : 'bg-card text-foreground border-input hover:bg-accent',
         className
       )}
       {...props}

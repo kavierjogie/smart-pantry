@@ -6,16 +6,16 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-[background-color,border-color,color,box-shadow,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 active:scale-[0.98] active:shadow-inner disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-100 disabled:shadow-none',
+  'inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-card transition-[background-color,border-color,color,box-shadow,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] active:shadow-inner disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-100 disabled:shadow-none',
   {
     variants: {
       variant: {
-        default: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 active:!bg-emerald-800 disabled:!bg-slate-200 disabled:!text-slate-500',
-        destructive: 'bg-red-500 text-white shadow-sm hover:bg-red-600 active:!bg-red-700 disabled:!bg-red-100 disabled:!text-red-400',
-        outline: 'border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground active:!bg-slate-200 disabled:!border-slate-200 disabled:!bg-slate-100 disabled:!text-slate-400',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:!bg-secondary/60 disabled:!bg-slate-100 disabled:!text-slate-400',
-        ghost: 'hover:bg-accent hover:text-accent-foreground active:!bg-slate-200 active:!text-slate-900 disabled:!bg-slate-100 disabled:!text-slate-400',
-        link: 'text-emerald-600 underline-offset-4 hover:underline active:!text-emerald-800 disabled:!bg-slate-100 disabled:!text-slate-400',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/85 active:!bg-primary disabled:!bg-border disabled:!text-muted-foreground',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:!bg-destructive disabled:!bg-destructive-soft disabled:!text-destructive',
+        outline: 'border-2 border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground active:!bg-border disabled:!border-border disabled:!bg-muted disabled:!text-muted-foreground',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:!bg-secondary/60 disabled:!bg-muted disabled:!text-muted-foreground',
+        ghost: 'hover:bg-accent hover:text-accent-foreground active:!bg-border active:!text-foreground disabled:!bg-muted disabled:!text-muted-foreground',
+        link: 'text-primary underline underline-offset-4 decoration-highlight decoration-2 hover:decoration-primary disabled:!bg-muted disabled:!text-muted-foreground',
       },
       size: {
         default: 'h-10 px-4 py-2',

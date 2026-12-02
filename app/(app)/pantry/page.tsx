@@ -109,8 +109,8 @@ export default function PantryPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Pantry</h1>
-          <p className="text-slate-500 text-sm mt-1">{items.length} items in stock</p>
+          <h1 className="text-2xl font-bold text-foreground">Pantry</h1>
+          <p className="text-muted-foreground text-sm mt-1">{items.length} items in stock</p>
         </div>
         <Button onClick={() => setAddingItem(true)} className="gap-2">
           <Plus className="h-4 w-4" />
@@ -125,18 +125,19 @@ export default function PantryPage() {
           <TabsTrigger value="expiring">Expiring ({expiringCount})</TabsTrigger>
         </TabsList>
 
-        <div className="flex gap-2 mt-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <div className="flex flex-wrap gap-2 mt-4">
+          <div className="relative basis-full sm:basis-0 flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden />
             <Input
               className="pl-9"
+              aria-label="Search pantry"
               placeholder="Search pantry…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-36">
+            <SelectTrigger className="flex-1 sm:flex-none sm:w-40" aria-label="Filter by category">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
@@ -147,7 +148,7 @@ export default function PantryPage() {
             </SelectContent>
           </Select>
           <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger className="flex-1 sm:flex-none sm:w-36" aria-label="Sort by">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

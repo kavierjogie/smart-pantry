@@ -126,8 +126,8 @@ export default function ShoppingPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Shopping List</h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <h1 className="text-2xl font-bold text-foreground">Shopping List</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             {pending.length} item{pending.length !== 1 ? 's' : ''} to buy
           </p>
         </div>
@@ -135,7 +135,7 @@ export default function ShoppingPage() {
           {checked.length > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 text-slate-600">
+                <Button variant="outline" size="sm" className="gap-2 text-muted-foreground">
                   <Trash2 className="h-4 w-4" />
                   Clear checked
                 </Button>
@@ -179,8 +179,8 @@ export default function ShoppingPage() {
           {pending.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">To buy</h2>
-                <ListChecks className="h-4 w-4 text-slate-400" />
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">To buy</h2>
+                <ListChecks className="h-4 w-4 text-muted-foreground" />
               </div>
               <div className="space-y-2">
                 {pending.map((item) => (
@@ -199,8 +199,8 @@ export default function ShoppingPage() {
           {checked.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Done</h2>
-                <CheckCheck className="h-4 w-4 text-emerald-500" />
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Done</h2>
+                <CheckCheck className="h-4 w-4 text-success" />
               </div>
               <div className="space-y-2">
                 {checked.map((item) => (

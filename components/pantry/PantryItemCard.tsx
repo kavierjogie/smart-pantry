@@ -33,16 +33,17 @@ export function PantryItemCard({ item, onUpdate, onDelete, userId }: Props) {
   return (
     <>
       <Card className={cn(
-        'flex items-center gap-3 p-4 hover:shadow-md transition-shadow',
-        expired ? 'border-red-200 bg-red-50/30' : expiringSoon ? 'border-amber-200 bg-amber-50/30' : ''
+        // Jar Labels: the coloured top edge is the jar lid; the badge always says the status in words.
+        'flex items-center gap-3 p-4 border-t-8 transition-colors hover:border-input',
+        expired ? 'border-t-destructive' : expiringSoon ? 'border-t-highlight' : 'border-t-primary'
       )}>
-        <div className="flex-shrink-0 text-slate-500">
+        <div className="flex-shrink-0 text-muted-foreground">
           <CategoryGlyph category={item.category} />
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-slate-900 truncate">{item.name}</span>
+            <span className="font-medium text-foreground truncate">{item.name}</span>
             {lowStock && (
               <Badge variant="warning" className="shrink-0">
                 <AlertTriangle className="h-3 w-3 mr-1" />
@@ -52,13 +53,13 @@ export function PantryItemCard({ item, onUpdate, onDelete, userId }: Props) {
             {expired && <Badge variant="destructive" className="shrink-0">Expired</Badge>}
             {!expired && expiringSoon && (
               <Badge variant="warning" className="shrink-0">
-                Expires {days === 0 ? 'today' : `in ${days}d`}
+                {days === 0 ? 'Use today' : `${days} day${days === 1 ? '' : 's'} left`}
               </Badge>
             )}
           </div>
-          <div className="flex items-center gap-2 mt-1 text-sm text-slate-500 flex-wrap">
-            <span className="text-sm font-medium text-slate-700">{item.quantity} {item.unit}</span>
-            <span className="text-sm capitalize text-slate-500 bg-slate-100 rounded px-1.5 py-0.5">{item.category}</span>
+          <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground flex-wrap">
+            <span className="text-sm font-medium text-foreground">{item.quantity} {item.unit}</span>
+            <span className="text-sm capitalize text-muted-foreground bg-muted rounded px-1.5 py-0.5">{item.category}</span>
             {item.expiry_date && (
               <span className={cn('text-xs', getExpiryColor(item.expiry_date))}>
                 {expired ? 'Expired' : 'Expires'} {formatDate(item.expiry_date)}
@@ -71,7 +72,7 @@ export function PantryItemCard({ item, onUpdate, onDelete, userId }: Props) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-slate-400 hover:text-slate-700"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
             aria-label="Edit item"
             onClick={() => setEditing(true)}
           >
@@ -82,7 +83,7 @@ export function PantryItemCard({ item, onUpdate, onDelete, userId }: Props) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-slate-400 hover:text-red-600"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive"
                 aria-label="Delete item"
               >
                 <Trash2 className="h-4 w-4" />

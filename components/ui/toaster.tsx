@@ -8,9 +8,9 @@ export function Toaster() {
       position="bottom-right"
       toastOptions={{
         classNames: {
-          toast: 'rounded-xl border shadow-md',
-          success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-          error: 'border-red-200 bg-red-50 text-red-900',
+          toast: 'rounded-lg border-2 shadow-md font-sans',
+          success: 'border-success/30 bg-success-soft text-success',
+          error: 'border-destructive/30 bg-destructive-soft text-destructive',
         },
       }}
     />

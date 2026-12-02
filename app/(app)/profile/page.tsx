@@ -94,8 +94,8 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Profile & Preferences</h1>
-        <p className="text-slate-500 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-foreground">Profile & Preferences</h1>
+        <p className="text-muted-foreground text-sm mt-1">
           Your preferences personalize the AI Assistant&apos;s suggestions
         </p>
       </div>
@@ -117,8 +117,8 @@ export default function ProfilePage() {
             </div>
             <div>
               <Label>Email address</Label>
-              <Input value={email} disabled className="bg-slate-50 text-slate-500" />
-              <p className="text-xs text-slate-400 mt-1">Email cannot be changed here</p>
+              <Input value={email} disabled className="bg-muted text-muted-foreground" />
+              <p className="text-xs text-muted-foreground mt-1">Email cannot be changed here</p>
             </div>
           </CardContent>
         </Card>

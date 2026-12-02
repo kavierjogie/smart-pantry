@@ -24,20 +24,10 @@ const difficultyColor = {
   hard: 'destructive',
 } as const
 
-const CUISINE_GRADIENTS: Record<string, string> = {
-  Italian: 'from-red-400 to-amber-400',
-  Asian: 'from-rose-400 to-orange-400',
-  European: 'from-sky-400 to-indigo-400',
-  'Middle Eastern': 'from-amber-400 to-orange-500',
-  Indian: 'from-orange-400 to-red-500',
-  Greek: 'from-blue-400 to-cyan-400',
-}
-
-function RecipeImagePlaceholder({ cuisine, className }: { cuisine: string; className?: string }) {
-  const gradient = CUISINE_GRADIENTS[cuisine] ?? 'from-emerald-400 to-teal-500'
+function RecipeImagePlaceholder({ className }: { className?: string }) {
   return (
-    <div className={`flex items-center justify-center bg-gradient-to-br ${gradient} ${className ?? ''}`}>
-      <ChefHat className="h-10 w-10 text-white/80" />
+    <div className={`flex items-center justify-center bg-muted ${className ?? ''}`}>
+      <ChefHat className="h-10 w-10 text-muted-foreground" aria-hidden />
     </div>
   )
 }
@@ -58,7 +48,7 @@ function RecipeImage({ recipe, className }: { recipe: Props['match']['recipe']; 
       </div>
     )
   }
-  return <RecipeImagePlaceholder cuisine={recipe.cuisine} className={className} />
+  return <RecipeImagePlaceholder className={className} />
 }
 
 export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
@@ -81,7 +71,7 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
 
   return (
     <>
-      <Card className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer" onClick={() => setOpen(true)}>
+      <Card className="overflow-hidden hover:border-input transition-colors cursor-pointer" onClick={() => setOpen(true)}>
         <RecipeImage recipe={recipe} className="h-36 w-full" />
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between gap-2">
@@ -90,18 +80,18 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
               {recipe.difficulty}
             </Badge>
           </div>
-          <p className="text-sm text-slate-500 line-clamp-2">{recipe.description}</p>
+          <p className="text-sm text-muted-foreground line-clamp-2">{recipe.description}</p>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-slate-600">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>{availableIngredients.length} of {recipe.ingredients.filter(i => !i.optional).length} ingredients on hand</span>
               <span className="font-medium">{matchPercentage}%</span>
             </div>
             <Progress value={matchPercentage} className="h-1.5" />
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-slate-500">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <div className="flex items-center gap-1">
               <ChefHat className="h-3.5 w-3.5" />
               {recipe.cuisine}
@@ -115,7 +105,7 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
           </div>
 
           {missingIngredients.length > 0 && (
-            <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-2 py-1.5">
+            <p className="text-xs text-warning bg-warning-soft rounded-lg px-2 py-1.5">
               Missing: {missingIngredients.slice(0, 2).map(i => i.name).join(', ')}
               {missingIngredients.length > 2 && ` +${missingIngredients.length - 2} more`}
             </p>
@@ -134,7 +124,7 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
           </div>
 
           <div className="space-y-5 px-6 pb-6">
-            <p className="text-slate-600">{recipe.description}</p>
+            <p className="text-muted-foreground">{recipe.description}</p>
 
             <div className="flex flex-wrap gap-2">
               <Badge variant={difficultyColor[recipe.difficulty]} className="capitalize">{recipe.difficulty}</Badge>
@@ -146,20 +136,20 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
             </div>
 
             <div className="space-y-2">
-              <h4 className="font-semibold text-slate-900">Ingredients</h4>
+              <h4 className="font-semibold text-foreground">Ingredients</h4>
               <div className="grid gap-1.5">
                 {recipe.ingredients.map((ing) => {
                   const have = availableIngredients.includes(ing.name)
                   return (
                     <div key={ing.name} className="flex items-center gap-2 text-sm">
                       {have ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                        <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
                       ) : (
-                        <XCircle className="h-4 w-4 text-red-400 shrink-0" />
+                        <XCircle className="h-4 w-4 text-destructive shrink-0" />
                       )}
-                      <span className={have ? 'text-slate-800' : 'text-slate-400'}>
+                      <span className={have ? 'text-foreground' : 'text-muted-foreground'}>
                         {ing.quantity} {ing.unit} {ing.name}
-                        {ing.optional && <span className="text-xs text-slate-400 ml-1">(optional)</span>}
+                        {ing.optional && <span className="text-xs text-muted-foreground ml-1">(optional)</span>}
                       </span>
                     </div>
                   )
@@ -168,11 +158,11 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
             </div>
 
             <div className="space-y-2">
-              <h4 className="font-semibold text-slate-900">Instructions</h4>
+              <h4 className="font-semibold text-foreground">Instructions</h4>
               <ol className="space-y-2">
                 {recipe.instructions.map((step, i) => (
-                  <li key={i} className="flex gap-3 text-sm text-slate-700">
-                    <span className="flex-shrink-0 flex items-center justify-center h-6 w-6 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-xs">
+                  <li key={i} className="flex gap-3 text-sm text-foreground">
+                    <span className="flex-shrink-0 flex items-center justify-center h-6 w-6 rounded-full bg-secondary text-primary font-semibold text-xs">
                       {i + 1}
                     </span>
                     <span className="pt-0.5">{step}</span>
@@ -198,7 +188,7 @@ export function RecipeCard({ match, onSave, onAddToShopping, isSaved }: Props) {
                 href={generateYouTubeSearchUrl(recipe.name)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm font-medium text-red-600 hover:text-red-700 border border-red-200 rounded-lg px-3 py-1.5 hover:bg-red-50 transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-medium text-destructive hover:text-destructive border border-destructive/30 rounded-lg px-3 py-1.5 hover:bg-destructive-soft transition-colors"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Play className="h-4 w-4" />

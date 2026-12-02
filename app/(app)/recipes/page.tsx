@@ -105,16 +105,16 @@ export default function RecipesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Recipes</h1>
-        <p className="text-slate-500 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-foreground">Recipes</h1>
+        <p className="text-muted-foreground text-sm mt-1">
           Matched against your {pantryItems.length} pantry items
         </p>
       </div>
 
       {/* Filters */}
-      <div className="space-y-3 border rounded-lg bg-slate-50 p-3">
+      <div className="space-y-3 border rounded-lg bg-muted p-3">
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Filter className="h-4 w-4" />
             <span className="font-medium">Dietary:</span>
           </div>
@@ -141,8 +141,8 @@ export default function RecipesPage() {
             onClick={() => setShowOnlyAvailable(!showOnlyAvailable)}
             className={`rounded-lg px-3 py-2 text-sm font-medium border transition-colors ${
               showOnlyAvailable
-                ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-card text-muted-foreground border-border hover:border-primary/40'
             }`}
           >
             Can make now only
@@ -151,7 +151,7 @@ export default function RecipesPage() {
           {dietaryFilters.length > 0 && (
             <button
               onClick={() => setDietaryFilters([])}
-              className="text-xs text-slate-400 hover:text-slate-600 underline"
+              className="text-xs text-muted-foreground hover:text-muted-foreground underline"
             >
               Clear filters
             </button>
@@ -173,7 +173,7 @@ export default function RecipesPage() {
         />
       ) : (
         <>
-          <p className="text-sm text-slate-500">{sorted.length} recipes found</p>
+          <p className="text-sm text-muted-foreground">{sorted.length} recipes found</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {sorted.map((match) => (
               <RecipeCard
