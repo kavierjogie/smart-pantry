@@ -18,7 +18,7 @@ import {
 } from '@/lib/db/shopping'
 import { addPantryItem } from '@/lib/db/pantry'
 import { CATEGORIES, UNITS } from '@/lib/data'
-import type { ShoppingItem, PantryItem, PantryCategory, PantryUnit } from '@/types'
+import type { ShoppingItem, PantryCategory, PantryUnit } from '@/types'
 import { toast } from 'sonner'
 
 export default function ShoppingPage() {

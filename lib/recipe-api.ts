@@ -1,6 +1,7 @@
-import type { PantryItem, Recipe } from '@/types'
+import type { PantryItem, Recipe, RecipeMatch } from '@/types'
 import { isDemoMode } from '@/lib/demo'
 import { SAMPLE_RECIPES } from '@/lib/data'
+import { matchRecipesToPantry } from '@/lib/recipes'
 
 export async function getRecipesForPantry(
   pantryItems: PantryItem[],
@@ -38,4 +39,13 @@ async function fetchRecipes(
     throw new Error('Recipe search returned invalid data.')
   }
   return recipes as Recipe[]
+}
+
+export async function getTopRecipes(
+  pantryItems: PantryItem[],
+  count = 3,
+  dietaryFilters: string[] = []
+): Promise<RecipeMatch[]> {
+  const recipes = await getRecipesForPantry(pantryItems, dietaryFilters)
+  return matchRecipesToPantry(pantryItems, recipes, dietaryFilters).slice(0, count)
 }

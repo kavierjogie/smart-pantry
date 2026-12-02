@@ -1,4 +1,3 @@
-import { getRecipesForPantry } from '@/lib/recipe-api'
 import type { PantryItem, Recipe, RecipeMatch, RecipeIngredient } from '@/types'
 
 // Labels that sometimes appear on their own line in place of an actual step
@@ -205,27 +204,18 @@ export function matchRecipesToPantry(
           ? Math.min(100, Math.round((weightedCoverage / required.length) * 100))
           : 100
 
-      return {
+      const match: RecipeMatch = {
         recipe,
         availableIngredients: available,
         missingIngredients: missing,
         matchPercentage,
-        _readyNowCount: readyNowCount,
-      } as RecipeMatch & { _readyNowCount: number }
+      }
+      return { match, readyNowCount }
     })
     .sort((a, b) => {
-      if (b.matchPercentage !== a.matchPercentage) return b.matchPercentage - a.matchPercentage
-      if (b._readyNowCount !== a._readyNowCount) return b._readyNowCount - a._readyNowCount
-      return b.availableIngredients.length - a.availableIngredients.length
+      if (b.match.matchPercentage !== a.match.matchPercentage) return b.match.matchPercentage - a.match.matchPercentage
+      if (b.readyNowCount !== a.readyNowCount) return b.readyNowCount - a.readyNowCount
+      return b.match.availableIngredients.length - a.match.availableIngredients.length
     })
-    .map(({ _readyNowCount, ...match }) => match)
-}
-
-export async function getTopRecipes(
-  pantryItems: PantryItem[],
-  count = 3,
-  dietaryFilters: string[] = []
-): Promise<RecipeMatch[]> {
-  const recipes = await getRecipesForPantry(pantryItems, dietaryFilters)
-  return matchRecipesToPantry(pantryItems, recipes, dietaryFilters).slice(0, count)
+    .map(({ match }) => match)
 }

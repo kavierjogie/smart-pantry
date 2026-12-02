@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated portfolio-video tooling, not app code.
+    "brag-output/**",
   ]),
 ]);
 

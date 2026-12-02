@@ -98,14 +98,9 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json()
 }
 
-async function searchIngredient(ingredient: string): Promise<MealSummary[]> {
-  const data = await fetchJson(`${THEMEALDB_BASE_URL}/filter.php?${new URLSearchParams({ i: ingredient })}`)
-  const meals = data && typeof data === 'object' && 'meals' in data ? data.meals : null
-  return Array.isArray(meals) ? meals.filter((meal): meal is MealSummary => !!meal && typeof meal === 'object') : []
-}
-
-async function searchCategory(category: string): Promise<MealSummary[]> {
-  const data = await fetchJson(`${THEMEALDB_BASE_URL}/filter.php?${new URLSearchParams({ c: category })}`)
+// filter.php by ingredient ({ i }) or by category ({ c }).
+async function searchMeals(filter: { i: string } | { c: string }): Promise<MealSummary[]> {
+  const data = await fetchJson(`${THEMEALDB_BASE_URL}/filter.php?${new URLSearchParams(filter)}`)
   const meals = data && typeof data === 'object' && 'meals' in data ? data.meals : null
   return Array.isArray(meals) ? meals.filter((meal): meal is MealSummary => !!meal && typeof meal === 'object') : []
 }
@@ -130,9 +125,9 @@ export async function GET(request: NextRequest) {
     if (ingredients.length === 0) return NextResponse.json({ recipes: [] })
 
     const searches = await Promise.all(ingredients.map(async (ingredient: string) => {
-      const direct = await searchIngredient(ingredient)
+      const direct = await searchMeals({ i: ingredient })
       const category = CATEGORY_ALIASES[ingredient]
-      const fallback = category ? await searchCategory(category) : []
+      const fallback = category ? await searchMeals({ c: category }) : []
       return [...direct, ...fallback]
     }))
     const ids: string[] = [...new Set(searches.flat().map((meal: MealSummary) => meal.idMeal).filter((id: unknown): id is string => typeof id === 'string'))].slice(0, MAX_RECIPES)

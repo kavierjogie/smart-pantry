@@ -10,7 +10,7 @@ import { RecipeCard } from '@/components/recipes/RecipeCard'
 import { getCurrentUser } from '@/lib/current-user'
 import { getPantryItems } from '@/lib/db/pantry'
 import { getShoppingItems } from '@/lib/db/shopping'
-import { getTopRecipes } from '@/lib/recipes'
+import { getTopRecipes } from '@/lib/recipe-api'
 import { isExpiringSoon, isExpired, isLowStock, formatDate, getCategoryIcon } from '@/lib/utils'
 import type { PantryItem, ShoppingItem, RecipeMatch } from '@/types'
 import { toast } from 'sonner'
@@ -86,8 +86,6 @@ export default function DashboardPage() {
   const expiringItems = pantryItems.filter(i => !isExpired(i.expiry_date) && isExpiringSoon(i.expiry_date))
   const expiredItems = pantryItems.filter(i => isExpired(i.expiry_date))
   const pendingShopping = shoppingItems.filter(i => !i.checked)
-
-  const todayRecipe = topRecipes[0]
 
   if (loading) {
     return (

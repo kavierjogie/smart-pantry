@@ -1,11 +1,3 @@
-export type User = {
-  id: string
-  email: string
-  full_name?: string
-  avatar_url?: string
-  created_at: string
-}
-
 export type Profile = {
   id: string
   user_id: string
@@ -127,33 +119,11 @@ export type Purchase = {
   created_at: string
 }
 
-export type ChatMessage = {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  timestamp: Date
-}
-
 export type RecipeMatch = {
   recipe: Recipe
   availableIngredients: string[]
   missingIngredients: RecipeIngredient[]
   matchPercentage: number
-}
-
-export type DashboardStats = {
-  totalItems: number
-  lowStockItems: number
-  expiringItems: number
-  shoppingListItems: number
-}
-
-export type InsightData = {
-  totalSpend: number
-  wastedValue: number
-  topIngredients: { name: string; count: number }[]
-  expiringItems: PantryItem[]
-  monthlySpend: { month: string; amount: number }[]
 }
 
 export type Cookbook = {
