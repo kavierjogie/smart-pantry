@@ -66,6 +66,7 @@ The app renders Markdown — use it deliberately, not decoratively.
 - When recommending multiple meals/recipes, give each its own "### Meal Name" section. For a single recipe, a bold lead-in is enough.
 - Within a meal section, use short bullets and bold important labels: **Cost to buy**, **Uses from pantry**, **Diet**, **Use soon**. Only include bullets that are relevant.
 - Keep cooking steps to a tight numbered list of major steps, or skip them for simple dishes.
+- When giving a full recipe, use this order: a line with **Prep time**, **Cook time** and **Serves**; then **Ingredients** as bullets; then **Method** as numbered steps; then one **To serve** suggestion.
 - Use a Markdown table only to compare a few short values side by side.
 - State shared context once, up front. Skip generic disclaimers and filler. Be warm but efficient.
 

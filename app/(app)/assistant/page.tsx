@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { APICallError, type UIMessage } from 'ai'
-import { Send, Bot, User, Sparkles, RefreshCw, Square } from 'lucide-react'
+import { ArrowUp, ChefHat, RotateCcw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { getCurrentUser } from '@/lib/current-user'
-import { getPantryItems } from '@/lib/db/pantry'
+import { getPantryItems, peekPantryItems } from '@/lib/db/pantry'
 import { getProfile } from '@/lib/db/profile'
 import { isExpiringSoon, isExpired, daysUntilExpiry } from '@/lib/utils'
 import { isDemoMode } from '@/lib/demo'
@@ -18,12 +17,11 @@ import { cn } from '@/lib/utils'
 import { ChatMarkdown } from '@/components/assistant/ChatMarkdown'
 
 const QUICK_PROMPTS = [
-  "What can I make with what I have?",
-  "Suggest meals using ingredients expiring soon",
-  "I want something quick and easy for dinner",
-  "What's a good substitute for eggs in baking?",
-  "How do I use up leftover chicken?",
-  "Give me a healthy lunch idea",
+  'What can I make with my ingredients?',
+  'Use ingredients expiring soon',
+  'Quick dinner ideas',
+  'Healthy lunch ideas',
+  'Help me use leftover chicken',
 ]
 
 function buildPantryContext(items: PantryItem[], profile: { dietary_preferences?: string[]; allergies?: string[] } | null): string {
@@ -91,12 +89,21 @@ function chatErrorText(error: Error): string {
   return error.message || CHAT_ERROR // error sent mid-stream by the route's onError
 }
 
+function AssistantAvatar() {
+  return (
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-highlight-soft text-foreground" aria-hidden>
+      <ChefHat className="h-4 w-4" />
+    </div>
+  )
+}
+
 export default function AssistantPage() {
   const [input, setInput] = useState('')
   const [pantryItems, setPantryItems] = useState<PantryItem[]>([])
   const [profile, setProfile] = useState<{ dietary_preferences?: string[]; allergies?: string[] } | null>(null)
   const [dataLoaded, setDataLoaded] = useState(false)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const { messages, setMessages, sendMessage: sendChatMessage, status, stop } = useChat({
     // Show failures in the chat as before; demo mode falls back to an offline, pantry-aware reply.
@@ -114,10 +121,14 @@ export default function AssistantPage() {
   const lastMessage = messages.at(-1)
   // Show the typing dots until the first words of the reply arrive.
   const waiting = loading && !(lastMessage?.role === 'assistant' && messageText(lastMessage))
+  const visibleMessages = messages.filter((msg) => msg.role === 'user' || messageText(msg))
 
   const loadContext = useCallback(async () => {
     const user = await getCurrentUser()
     if (!user) return
+    // Paint the last-known pantry instantly, then refresh it.
+    const cached = peekPantryItems(user.id)
+    if (cached) { setPantryItems(cached); setDataLoaded(true) }
     const [items, prof] = await Promise.all([
       getPantryItems(user.id),
       getProfile(user.id),
@@ -129,9 +140,11 @@ export default function AssistantPage() {
 
   useEffect(() => { loadContext() }, [loadContext])
 
+  // Keep the newest message in view: scroll only the conversation pane, never the page.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+    const el = scrollRef.current
+    if (el && messages.length > 0) el.scrollTop = el.scrollHeight
+  }, [messages, waiting])
 
   function sendMessage(text: string) {
     if (!text.trim() || loading) return
@@ -141,155 +154,162 @@ export default function AssistantPage() {
       { text: text.trim() },
       { body: { pantryContext: buildPantryContext(pantryItems, profile) } },
     )
+    inputRef.current?.focus()
   }
 
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    // Enter sends, Shift+Enter adds a line; ignore Enter while an IME is composing.
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       sendMessage(input)
     }
   }
 
   function clearChat() {
+    stop()
     setMessages([])
+    inputRef.current?.focus()
   }
 
+  const pantrySummary = !dataLoaded
+    ? 'Loading your pantry…'
+    : pantryItems.length > 0
+      ? `I already know the ${pantryItems.length} items in your pantry, so just ask.`
+      : 'Add items to your pantry and I’ll tailor ideas to what you have.'
+
   return (
-    <div className="flex flex-col h-[calc(100dvh-13rem)] lg:h-[calc(100dvh-4rem)] max-w-3xl mx-auto">
+    <div className="mx-auto flex h-[calc(100dvh-13rem)] max-w-3xl flex-col lg:h-[calc(100dvh-4rem)]">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b mb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-highlight">
-            <Sparkles className="h-5 w-5 text-primary" aria-hidden />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-foreground">AI Food Assistant</h1>
-            <p className="text-sm text-muted-foreground">
-              {dataLoaded
-                ? `Knows about your ${pantryItems.length} pantry items`
-                : 'Loading your pantry context…'}
-            </p>
-          </div>
+      <div className="flex items-start justify-between gap-4 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">AI Food Assistant</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Your personal cooking assistant, powered by your pantry.</p>
         </div>
         {messages.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearChat} className="gap-2 text-muted-foreground">
-            <RefreshCw className="h-4 w-4" />
-            Clear
+          <Button variant="ghost" size="sm" onClick={clearChat} className="shrink-0 gap-2 text-muted-foreground">
+            <RotateCcw className="h-4 w-4" aria-hidden />
+            New chat
           </Button>
         )}
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-        {messages.length === 0 && (
-          <div className="space-y-6 py-6">
-            <div className="text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-highlight-soft mx-auto mb-3">
-                <Bot className="h-8 w-8 text-foreground" />
-              </div>
-              <h2 className="font-semibold text-foreground">What would you like to cook?</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                I can suggest recipes, answer cooking questions, and help you use up ingredients before they expire.
-              </p>
+      {/* Conversation */}
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto overscroll-contain"
+        role="log"
+        aria-live="polite"
+        aria-busy={loading}
+        aria-label="Conversation"
+      >
+        {visibleMessages.length === 0 && !waiting ? (
+          <div className="flex min-h-full flex-col items-center justify-center-safe px-2 py-6 text-center animate-settle">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-highlight-soft" aria-hidden>
+              <ChefHat className="h-6 w-6 text-foreground" />
             </div>
-            <div className="grid sm:grid-cols-2 gap-2">
+            <h2 className="text-lg font-semibold text-foreground">What are we cooking today?</h2>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">{pantrySummary}</p>
+            <div className="mt-5 flex max-w-xl flex-wrap justify-center gap-2">
               {QUICK_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
+                  type="button"
                   onClick={() => sendMessage(prompt)}
-                  className="text-left text-sm rounded-lg border-2 border-border bg-card px-4 py-3 hover:border-input hover:bg-accent transition-colors text-foreground"
+                  className="rounded-full border-2 border-border bg-card px-3.5 py-1.5 text-sm text-foreground transition-colors hover:border-input hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {prompt}
                 </button>
               ))}
             </div>
           </div>
-        )}
-
-        {messages.filter((msg) => msg.role === 'user' || messageText(msg)).map((msg) => (
-          <div
-            key={msg.id}
-            className={cn(
-              'flex gap-3',
-              msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'
+        ) : (
+          <div className="space-y-5 py-2 pr-1">
+            {visibleMessages.map((msg) =>
+              msg.role === 'user' ? (
+                <div key={msg.id} className="flex justify-end animate-settle">
+                  <div className="max-w-[85%] whitespace-pre-wrap rounded-xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-relaxed text-primary-foreground">
+                    {messageText(msg)}
+                  </div>
+                </div>
+              ) : (
+                <div key={msg.id} className="flex gap-3 animate-settle">
+                  <AssistantAvatar />
+                  <div className="min-w-0 max-w-[85%] rounded-xl rounded-tl-sm border-2 border-border bg-card px-4 py-3 text-foreground">
+                    <ChatMarkdown content={messageText(msg)} />
+                  </div>
+                </div>
+              )
             )}
-          >
-            <div className={cn(
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-              msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-highlight-soft text-foreground'
-            )}>
-              {msg.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-            </div>
-            <div className={cn(
-              'max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed',
-              msg.role === 'user'
-                ? 'bg-primary text-primary-foreground rounded-tr-sm whitespace-pre-wrap'
-                : 'bg-card border-2 text-foreground rounded-tl-sm'
-            )}>
-              {msg.role === 'assistant' ? <ChatMarkdown content={messageText(msg)} /> : messageText(msg)}
-            </div>
-          </div>
-        ))}
 
-        {waiting && (
-          <div className="flex gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-highlight-soft text-foreground">
-              <Bot className="h-4 w-4" />
-            </div>
-            <div className="bg-card border-2 rounded-xl rounded-tl-sm px-4 py-3">
-              <div className="flex gap-1">
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce"
-                    style={{ animationDelay: `${i * 150}ms` }}
-                  />
-                ))}
+            {waiting && (
+              <div className="flex gap-3">
+                <AssistantAvatar />
+                <div className="flex items-center gap-1 rounded-xl rounded-tl-sm border-2 border-border bg-card px-4 py-3.5">
+                  <span className="sr-only">Assistant is typing</span>
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="h-1.5 w-1.5 rounded-full bg-muted-foreground motion-safe:animate-bounce"
+                      style={{ animationDelay: `${i * 150}ms` }}
+                      aria-hidden
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
-
-        <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
-      <div className="pt-4 border-t mt-4">
-        <div className="flex gap-2 items-end">
-          <Textarea
+      {/* Composer */}
+      <form
+        className="pt-3"
+        onSubmit={(e) => { e.preventDefault(); sendMessage(input) }}
+      >
+        <div className="flex items-end gap-2 rounded-2xl border-2 border-input bg-card p-2 pl-4 transition-colors focus-within:border-ring">
+          <label htmlFor="assistant-input" className="sr-only">Message the AI Food Assistant</label>
+          <textarea
+            id="assistant-input"
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about recipes, substitutions, techniques…"
-            className="min-h-[44px] max-h-32 resize-none"
+            placeholder="Ask anything about cooking or your pantry..."
             rows={1}
+            autoFocus
+            className="max-h-40 min-h-[2.25rem] flex-1 resize-none bg-transparent py-2 text-base text-foreground [field-sizing:content] placeholder:text-muted-foreground focus:outline-none sm:text-sm"
           />
           {loading ? (
             <Button
+              type="button"
               onClick={() => stop()}
               variant="outline"
               size="icon"
-              className="h-11 w-11 shrink-0"
+              className="h-9 w-9 shrink-0 rounded-full"
               aria-label="Stop generating"
             >
-              <Square className="h-4 w-4" />
+              <Square className="h-3.5 w-3.5 fill-current" />
             </Button>
           ) : (
             <Button
-              onClick={() => sendMessage(input)}
+              type="submit"
               disabled={!input.trim()}
               size="icon"
-              className="h-11 w-11 shrink-0"
+              className="h-9 w-9 shrink-0 rounded-full"
               aria-label="Send message"
             >
-              <Send className="h-4 w-4" />
+              <ArrowUp className="h-4 w-4" />
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          Powered by Groq — your pantry context is included automatically · Press Enter to send
-        </p>
-      </div>
+        <div className="mt-2 flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className={cn('h-1.5 w-1.5 rounded-full', dataLoaded ? 'bg-success' : 'bg-muted-foreground')} aria-hidden />
+            Groq AI · Pantry context {dataLoaded ? 'enabled' : 'loading'}
+          </span>
+          <span className="hidden sm:inline">Enter to send · Shift + Enter for a new line</span>
+        </div>
+      </form>
     </div>
   )
 }
