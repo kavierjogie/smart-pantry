@@ -1,8 +1,7 @@
 'use client'
 
-// Shared pieces for the /auth pages (login, forgot-password, reset-password).
+// Shared pieces for the /auth pages.
 import { useState } from 'react'
-import Link from 'next/link'
 import { Eye, EyeOff, Lock } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,8 +18,8 @@ export const inputClass =
 export const textLinkClass =
   'font-semibold text-primary underline decoration-highlight decoration-2 underline-offset-4 transition-colors hover:decoration-primary'
 
-export function Field({ id, label, icon: Icon, action, children }: {
-  id: string; label: string; icon: React.ElementType; action?: React.ReactNode; children: React.ReactNode
+export function Field({ id, label, icon: Icon, children }: {
+  id: string; label: string; icon: React.ElementType; children: React.ReactNode
 }) {
   return (
     <div className="space-y-2">
@@ -32,19 +31,17 @@ export function Field({ id, label, icon: Icon, action, children }: {
         />
         {children}
       </div>
-      {/* After the input so tab order runs field → its action → next control. */}
-      {action && <div className="-mb-2 flex justify-end">{action}</div>}
     </div>
   )
 }
 
-export function PasswordField({ id, label, value, onChange, autoComplete, placeholder = '••••••••', action }: {
+export function PasswordField({ id, label, value, onChange, autoComplete, placeholder = '••••••••' }: {
   id: string; label: string; value: string; onChange: (v: string) => void
-  autoComplete: string; placeholder?: string; action?: React.ReactNode
+  autoComplete: string; placeholder?: string
 }) {
   const [show, setShow] = useState(false)
   return (
-    <Field id={id} label={label} icon={Lock} action={action}>
+    <Field id={id} label={label} icon={Lock}>
       <Input
         id={id}
         type={show ? 'text' : 'password'}
@@ -79,27 +76,6 @@ export function AuthCard({ eyebrow, title, subtitle, children }: {
       <h1 className="mt-1 text-3xl font-extrabold text-foreground">{title}</h1>
       <div className="mt-1.5 text-sm text-muted-foreground">{subtitle}</div>
       {children}
-    </div>
-  )
-}
-
-/** Navy brand band with the card overlapping it — used by the secondary auth pages. */
-export function AuthShell({ footer, ...card }: React.ComponentProps<typeof AuthCard> & { footer?: React.ReactNode }) {
-  return (
-    <div className="min-h-dvh">
-      <header className="bg-primary px-5 pb-20 pt-6 text-primary-foreground sm:px-10" style={shelfPattern}>
-        <div className="mx-auto max-w-[26rem]">
-          <Link href="/auth/login" className="inline-block rounded-lg focus-visible:outline-highlight">
-            <Brand />
-          </Link>
-        </div>
-      </header>
-      <main className="-mt-12 flex justify-center px-4 pb-12 sm:px-6">
-        <div className="w-full max-w-[26rem]">
-          <AuthCard {...card} />
-          {footer && <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>}
-        </div>
-      </main>
     </div>
   )
 }

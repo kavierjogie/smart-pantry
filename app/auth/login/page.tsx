@@ -74,11 +74,6 @@ export default function LoginPage() {
                 value={password}
                 onChange={setPassword}
                 autoComplete="current-password"
-                action={
-                  <Link href="/auth/forgot-password" className={`inline-flex min-h-11 items-center text-sm ${textLinkClass}`}>
-                    Forgot password?
-                  </Link>
-                }
               />
 
               <Button type="submit" className="group h-12 w-full gap-2 text-base" disabled={loading} aria-busy={loading}>
