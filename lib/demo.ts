@@ -14,11 +14,13 @@ export function isDemoMode(): boolean {
 export function enterDemo() {
   localStorage.removeItem(STORE_KEY)
   document.cookie = `${DEMO_COOKIE}=1; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`
+  document.documentElement.setAttribute('data-demo', '')
 }
 
 export function exitDemo() {
   localStorage.removeItem(STORE_KEY)
   document.cookie = `${DEMO_COOKIE}=; path=/; max-age=0; samesite=lax`
+  document.documentElement.removeAttribute('data-demo')
 }
 
 // ---------- seed data ----------

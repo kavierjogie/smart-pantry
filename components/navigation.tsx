@@ -8,7 +8,8 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
-import { exitDemo } from '@/lib/demo'
+import { exitDemo, isDemoMode } from '@/lib/demo'
+import { forgetCachedData } from '@/lib/db/cache'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -62,9 +63,11 @@ function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   )
 }
 
-function useSignOut(demo: boolean) {
+function useSignOut() {
   const router = useRouter()
   return async function handleSignOut() {
+    const demo = isDemoMode()
+    forgetCachedData()
     if (demo) {
       exitDemo()
     } else {
@@ -89,8 +92,14 @@ function DemoBadge({ className }: { className?: string }) {
   )
 }
 
-export function Sidebar({ demo = false }: { demo?: boolean }) {
-  const handleSignOut = useSignOut(demo)
+// Demo vs signed-in variants are both rendered; the `demo:` variant (driven by <html data-demo>) picks one,
+// so this static layout never needs to read cookies on the server.
+function SignOutLabel() {
+  return <><span className="demo:hidden">Sign out</span><span className="hidden demo:inline">Exit demo</span></>
+}
+
+export function Sidebar() {
+  const handleSignOut = useSignOut()
 
   return (
     <aside className="hidden lg:flex flex-col w-64 h-screen sticky top-0 bg-primary text-primary-foreground px-4 py-6 overflow-y-auto">
@@ -99,9 +108,8 @@ export function Sidebar({ demo = false }: { demo?: boolean }) {
         <div>
           <p className="font-heading text-base font-bold leading-tight">Smart Pantry</p>
           {/* Demo badge takes the subtitle's slot so the nav below never shifts. */}
-          {demo
-            ? <DemoBadge className="mt-0.5 border-0 px-1.5 py-0 leading-4" />
-            : <p className="text-xs text-primary-foreground/85">Recipe Assistant</p>}
+          <DemoBadge className="hidden demo:inline-flex mt-0.5 border-0 px-1.5 py-0 leading-4" />
+          <p className="demo:hidden text-xs text-primary-foreground/85">Recipe Assistant</p>
         </div>
       </div>
 
@@ -116,15 +124,15 @@ export function Sidebar({ demo = false }: { demo?: boolean }) {
         className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-primary-foreground/90 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors mt-4 focus-visible:outline-highlight"
       >
         <LogOut className="h-5 w-5 shrink-0" aria-hidden />
-        {demo ? 'Exit demo' : 'Sign out'}
+        <SignOutLabel />
       </button>
     </aside>
   )
 }
 
-export function MobileNav({ demo = false }: { demo?: boolean }) {
+export function MobileNav() {
   const [open, setOpen] = useState(false)
-  const handleSignOut = useSignOut(demo)
+  const handleSignOut = useSignOut()
 
   return (
     <>
@@ -132,7 +140,7 @@ export function MobileNav({ demo = false }: { demo?: boolean }) {
         <div className="flex items-center gap-2">
           <Logo size="sm" />
           <span className="font-heading font-bold text-foreground">Smart Pantry</span>
-          {demo && <DemoBadge />}
+          <DemoBadge className="hidden demo:inline-flex" />
         </div>
         <button
           onClick={() => setOpen(!open)}
@@ -160,7 +168,7 @@ export function MobileNav({ demo = false }: { demo?: boolean }) {
                 className="w-full flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-destructive-soft hover:text-destructive transition-colors"
               >
                 <LogOut className="h-5 w-5 shrink-0" aria-hidden />
-                {demo ? 'Exit demo' : 'Sign out'}
+                <SignOutLabel />
               </button>
             </div>
           </nav>

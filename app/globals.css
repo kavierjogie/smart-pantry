@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* demo: styles that apply only in demo mode (<html data-demo>, set before paint in app/layout.tsx). */
+@custom-variant demo (&:where([data-demo], [data-demo] *));
+
 /* Jar Labels design system — labelled jars on a kraft shelf.
    Every text pair below passes WCAG 2.2 AA (checked in app/design-studio). */
 

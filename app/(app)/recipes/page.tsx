@@ -8,10 +8,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { TogglePill } from '@/components/ui/toggle-pill'
 import { getCurrentUser } from '@/lib/current-user'
-import { getPantryItems } from '@/lib/db/pantry'
+import { getPantryItems, peekPantryItems } from '@/lib/db/pantry'
 import { addShoppingItem } from '@/lib/db/shopping'
 import { matchRecipesToPantry } from '@/lib/recipes'
-import { getRecipesForPantry } from '@/lib/recipe-api'
+import { getRecipesForPantry, peekRecipesForPantry } from '@/lib/recipe-api'
 import type { PantryItem, Recipe, RecipeMatch, ShoppingItem } from '@/types'
 import { toast } from 'sonner'
 
@@ -35,6 +35,13 @@ export default function RecipesPage() {
   const [showOnlyAvailable, setShowOnlyAvailable] = useState(false)
 
   const loadData = useCallback(async (uid: string) => {
+    const cachedPantry = peekPantryItems(uid)
+    const cachedRecipes = cachedPantry && peekRecipesForPantry(cachedPantry, [])
+    if (cachedPantry && cachedRecipes) {
+      setPantryItems(cachedPantry)
+      setRecipes(cachedRecipes)
+      setLoading(false)
+    }
     try {
       const pantry = await getPantryItems(uid)
       // Fetch the broadest recipe set from the API and let the client-side

@@ -91,8 +91,16 @@ function matchesDietaryFilters(recipe: Recipe, filters: string[]): boolean {
   return filters.some((filter) => recipe.dietary_tags.includes(normalizeDietaryTag(filter)))
 }
 
+// TheMealDB data is effectively static, so cache upstream responses (only 200s are stored).
+// Repeat searches skip ~30 upstream calls; the auth check above still runs on every request.
+const UPSTREAM_REVALIDATE_SECONDS = 60 * 60 * 24
+
 async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: { Accept: 'application/json' } })
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: { Accept: 'application/json' },
+    next: { revalidate: UPSTREAM_REVALIDATE_SECONDS },
+  })
   if (response.status === 429) throw new Error('RATE_LIMITED')
   if (!response.ok) throw new Error(`UPSTREAM_${response.status}`)
   return response.json()

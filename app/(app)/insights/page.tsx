@@ -8,7 +8,7 @@ import {
 import { BarChart3, TrendingDown, AlertTriangle, DollarSign } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getCurrentUser } from '@/lib/current-user'
-import { getPantryItems } from '@/lib/db/pantry'
+import { getPantryItems, peekPantryItems } from '@/lib/db/pantry'
 import { isExpiringSoon, isExpired, isLowStock, formatCurrency } from '@/lib/utils'
 import type { PantryItem } from '@/types'
 import { toast } from 'sonner'
@@ -46,6 +46,8 @@ export default function InsightsPage() {
   const load = useCallback(async () => {
     const user = await getCurrentUser()
     if (!user) return
+    const cached = peekPantryItems(user.id)
+    if (cached) { setPantryItems(cached); setLoading(false) }
     try {
       const items = await getPantryItems(user.id)
       setPantryItems(items)

@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const cookbooks = await searchOpenLibraryCookbooks(requestedCategory)
-    return NextResponse.json({ cookbooks }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } })
+    return NextResponse.json({ cookbooks }, { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400' } })
   } catch (error) {
     if (error instanceof Error && error.message === 'RATE_LIMITED') {
       return NextResponse.json({ error: 'Book search is temporarily rate-limited. Please try again shortly.' }, { status: 429 })

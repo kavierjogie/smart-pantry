@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { getCurrentUser } from '@/lib/current-user'
 import {
-  getShoppingItems, addShoppingItem, updateShoppingItem,
+  getShoppingItems, peekShoppingItems, addShoppingItem, updateShoppingItem,
   deleteShoppingItem, clearCheckedItems,
 } from '@/lib/db/shopping'
 import { addPantryItem } from '@/lib/db/pantry'
@@ -32,6 +32,8 @@ export default function ShoppingPage() {
   })
 
   const loadItems = useCallback(async (uid: string) => {
+    const cached = peekShoppingItems(uid)
+    if (cached) { setItems(cached); setLoading(false) }
     try {
       const data = await getShoppingItems(uid)
       setItems(data)

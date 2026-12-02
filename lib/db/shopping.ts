@@ -1,9 +1,15 @@
 import { createClient } from '@/lib/supabase/client'
 import type { ShoppingItem } from '@/types'
+import { peekCached, remember } from '@/lib/db/cache'
 import { isDemoMode, demoList, demoInsert, demoUpdate, demoDelete } from '@/lib/demo'
 
+const listKey = (userId: string) => `shopping:${userId}`
+
+/** Last list fetched for this user in this tab, for instant paint while getShoppingItems refreshes. */
+export const peekShoppingItems = (userId: string) => peekCached<ShoppingItem[]>(listKey(userId))
+
 export async function getShoppingItems(userId: string): Promise<ShoppingItem[]> {
-  if (isDemoMode()) return demoList<ShoppingItem>('shopping_list_items')
+  if (isDemoMode()) return remember(listKey(userId), demoList<ShoppingItem>('shopping_list_items'))
   const supabase = createClient()
   const { data, error } = await supabase
     .from('shopping_list_items')
@@ -12,7 +18,7 @@ export async function getShoppingItems(userId: string): Promise<ShoppingItem[]> 
     .order('created_at', { ascending: false })
 
   if (error) throw error
-  return data || []
+  return remember(listKey(userId), data || [])
 }
 
 export async function addShoppingItem(

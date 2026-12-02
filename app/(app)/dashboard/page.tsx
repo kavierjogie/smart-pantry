@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { RecipeCard } from '@/components/recipes/RecipeCard'
 import { getCurrentUser } from '@/lib/current-user'
-import { getPantryItems } from '@/lib/db/pantry'
-import { getShoppingItems } from '@/lib/db/shopping'
-import { getTopRecipes } from '@/lib/recipe-api'
+import { getPantryItems, peekPantryItems } from '@/lib/db/pantry'
+import { getShoppingItems, peekShoppingItems } from '@/lib/db/shopping'
+import { getTopRecipes, peekTopRecipes } from '@/lib/recipe-api'
 import { cn, daysUntilExpiry, isExpiringSoon, isExpired, isLowStock, formatDate, getCategoryIcon } from '@/lib/utils'
 import type { PantryItem, ShoppingItem, RecipeMatch } from '@/types'
 import { toast } from 'sonner'
@@ -67,28 +67,47 @@ export default function DashboardPage() {
   const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([])
   const [topRecipes, setTopRecipes] = useState<RecipeMatch[]>([])
   const [loading, setLoading] = useState(true)
+  // Recipe suggestions come from an external search (~1s); they load on their own so they never block the page.
+  const [recipesLoading, setRecipesLoading] = useState(true)
   const [addingItem, setAddingItem] = useState(false)
 
   const loadData = useCallback(async (uid: string) => {
+    const cachedPantry = peekPantryItems(uid)
+    const cachedShopping = peekShoppingItems(uid)
+    if (cachedPantry && cachedShopping) {
+      setPantryItems(cachedPantry)
+      setShoppingItems(cachedShopping)
+      setLoading(false)
+      const cachedTop = peekTopRecipes(cachedPantry, 3)
+      if (cachedTop) { setTopRecipes(cachedTop); setRecipesLoading(false) }
+    }
+
+    let pantry: PantryItem[]
     try {
-      const [pantry, shopping] = await Promise.all([
+      const [p, shopping] = await Promise.all([
         getPantryItems(uid),
         getShoppingItems(uid),
       ])
+      pantry = p
       setPantryItems(pantry)
       setShoppingItems(shopping)
-      try {
-        setTopRecipes(await getTopRecipes(pantry, 3))
-      } catch (err) {
-        console.error(err)
-        toast.error(err instanceof Error ? err.message : 'Failed to load recipe suggestions')
-        setTopRecipes([])
-      }
     } catch (err) {
       console.error(err)
       toast.error('Failed to load dashboard data')
+      setRecipesLoading(false)
+      return
     } finally {
       setLoading(false)
+    }
+
+    try {
+      setTopRecipes(await getTopRecipes(pantry, 3))
+    } catch (err) {
+      console.error(err)
+      toast.error(err instanceof Error ? err.message : 'Failed to load recipe suggestions')
+      setTopRecipes([])
+    } finally {
+      setRecipesLoading(false)
     }
   }, [])
 
@@ -262,7 +281,13 @@ export default function DashboardPage() {
               <p className="text-xs text-muted-foreground">Best matches for what you have</p>
             )}
           </div>
-          {topRecipes.length > 0 ? (
+          {recipesLoading ? (
+            <div className="grid sm:grid-cols-3 gap-4" aria-busy="true" aria-label="Loading recipe suggestions">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-72" />
+              ))}
+            </div>
+          ) : topRecipes.length > 0 ? (
             <div className="grid sm:grid-cols-3 gap-4">
               {topRecipes.map((match) => (
                 <RecipeCard

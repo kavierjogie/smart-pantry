@@ -12,7 +12,7 @@ import { PantryItemForm } from '@/components/pantry/PantryItemForm'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { getCurrentUser } from '@/lib/current-user'
-import { getPantryItems, addPantryItem, updatePantryItem, deletePantryItem } from '@/lib/db/pantry'
+import { getPantryItems, peekPantryItems, addPantryItem, updatePantryItem, deletePantryItem } from '@/lib/db/pantry'
 import { CATEGORIES } from '@/lib/data'
 import { isLowStock, isExpiringSoon, isExpired } from '@/lib/utils'
 import type { PantryItem } from '@/types'
@@ -31,6 +31,8 @@ export default function PantryPage() {
   const [activeTab, setActiveTab] = useState('all')
 
   const loadItems = useCallback(async (uid: string) => {
+    const cached = peekPantryItems(uid)
+    if (cached) { setItems(cached); setLoading(false) }
     try {
       const data = await getPantryItems(uid)
       setItems(data)
